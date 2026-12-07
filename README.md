@@ -13,6 +13,18 @@ deno task serve        # http://127.0.0.1:4200/
 - Vista de ejemplo aislada: `/view/hola/`.
 - Agentes: [`AGENTS.md`](AGENTS.md). Specs: [`specs/`](specs/README.md).
 
+## Pruebas (e2e con la API real)
+
+```bash
+deno task test:all                                        # el gate completo (build → check → pin → salud → e2e)
+PEON_API_DIR=../api-peon deno task test:e2e                # los e2e contra la API REAL (datos temporales)
+```
+
+`PEON_API_DIR` levanta la API de verdad (`api-peon/main.ts`) en un puerto de pruebas con datos temporales y una
+clave de administrador fija; las pruebas de sesión (entrar, menú logueado, registrar, perfil, cajón y salir)
+entran y salen por la UI. Sin esa variable, esas pruebas se saltan con su motivo. La app se ancla a la API
+forzada (`localStorage['peon:api']`), que manda sobre el túnel publicado.
+
 ## Puestos de votación (captura asistida)
 
 Dos páginas estáticas (no entran en el build: se publican tal cual):

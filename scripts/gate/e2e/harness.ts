@@ -24,19 +24,32 @@
 import { localBrowser, Stagehand } from '@browserbasehq/stagehand';
 import { type CredencialesMiniMax, crearGeneradorMiniMax } from './minimax.ts';
 
-/** Edge del sistema: Stagehand buscaría el Chrome del usuario si no se le da ruta (regla: siempre Edge). */
+/**
+ * Navegador del sistema: Stagehand buscaría el Chrome del usuario si no se le da ruta (regla: siempre Edge).
+ * En el VPS no hay Edge: se acepta el Chrome del sistema (o el que se indique con `E2E_BROWSER`).
+ */
 const RUTAS_EDGE = [
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
   '/usr/bin/microsoft-edge',
   '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+  '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome-stable',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
 ];
-const rutaEdge = (): string | undefined => RUTAS_EDGE.find((r) => { try { return Deno.statSync(r).isFile; } catch { return false; } });
+const rutaEdge = (): string | undefined => {
+  const pedida = Deno.env.get('E2E_BROWSER');
+  if (pedida) return pedida;
+  return RUTAS_EDGE.find((r) => { try { return Deno.statSync(r).isFile; } catch { return false; } });
+};
 
 type Pagina = {
   goto(url: string, o?: { waitUntil?: string }): Promise<unknown>;
   evaluate<T, A>(fn: (a: A) => T, arg: A): Promise<T>;
   on(evento: string, fn: (m: { type(): string; text(): string }) => void): void;
+  /** Cambia el tamaño de la ventana (pruebas de móvil). */
+  setViewportSize?(ancho: number, alto: number): Promise<unknown>;
 };
 
 /**

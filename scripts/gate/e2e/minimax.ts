@@ -54,7 +54,7 @@ function normalizarJson(texto: string): unknown {
 
 type Bloque = { type?: string; text?: string; mimeType?: string; data?: string; content?: unknown[]; input?: unknown };
 function aPartes(bloques: unknown): Array<Record<string, unknown>> {
-  return (Array.isArray(bloques) ? bloques : [bloques]).flatMap((b: Bloque | string) => {
+  return (Array.isArray(bloques) ? bloques : [bloques]).flatMap((b: Bloque | string): Array<Record<string, unknown>> => {
     if (typeof b === 'string') return [{ type: 'text', text: b }];
     if (!b || typeof b !== 'object') return [];
     if (b.type === 'text') return [{ type: 'text', text: b.text }];
