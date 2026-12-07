@@ -6,7 +6,9 @@
  *     · en localhost: primero la API local `http://localhost:8098/api`; si no responde, la en línea.
  *     · en github.io u otro host: primero la en línea; luego `./api` relativa (nginx del VPS sirve `/peon/api/`).
  *   La en línea es `localStorage['peon:api']` si existe (pruebas) o `API_PUBLICA` (core/config.ts; vacía hasta que la
- *   API tenga dominio con TLS: mientras tanto esa candidata simplemente no está).
+ *   API tenga dominio con TLS: mientras tanto esa candidata simplemente no está). UNA API FORZADA MANDA: si
+ *   `localStorage['peon:api']` está, esa es la primera y no se busca la que publica el VPS (el túnel), para que
+ *   las pruebas y la depuración hablen con el API que se quiere y no con el de producción.
  *   Se prueba `OPTIONS {base}/info` (preflight de CORS, sin lógica) a todas a la vez con 1,5 s de límite y se usa la
  *   primera, en orden de preferencia, que responda; la elegida se recuerda en
  *   `sessionStorage['peon:api-elegida']` y se vuelve a elegir si una llamada falla por red.
@@ -73,6 +75,11 @@ export function apiLocal(): string {
   }:8098/api`;
 }
 
+/** La API forzada a mano (`localStorage['peon:api']`): es la que se quiere probar (pruebas, depuración). */
+function apiForzada(): string {
+  return sinBarra(leer("peon:api") || "");
+}
+
 /** La API en línea: la forzada para pruebas o la publicada. Vacía si aún no hay ninguna. */
 function apiEnLinea(): string {
   return sinBarra(leer("peon:api") || API_PUBLICA || "");
@@ -118,20 +125,27 @@ async function apiPublicada(): Promise<string | null> {
   return publicada || null;
 }
 
-/** Servidores a probar, en orden: en localhost primero el local; en cualquier otro host primero el en línea. */
+/** Servidores a probar, en orden: la forzada (si la hay) manda; si no, en localhost el local y en otros hosts la en línea. */
 export function candidatas(): string[] {
+  const forzada = apiForzada();
   const relativa = sinBarra(
     new URL("api", location.href.replace(/[^/]*$/, "")).href,
   );
   const lista = esLocalhost()
     ? [apiLocal(), apiEnLinea()]
     : [apiEnLinea(), relativa];
-  return [...new Set(lista.filter(Boolean))];
+  const candidatas0 = [...new Set(lista.filter(Boolean))];
+  // La API forzada a mano MANDA: es la que se quiere probar. Sin esto, el túnel publicado (el que escribe el
+  // VPS en `api-public.json`) se cuelga por delante y la app habla con la API de producción en vez de la forzada.
+  if (!forzada) return candidatas0;
+  return [forzada, ...candidatas0.filter((c) => c !== forzada)];
 }
 
 /** Candidatas de la API, incluyendo la dirección que publica el VPS (si está). */
 async function candidatasConPublicada(): Promise<string[]> {
   const lista = candidatas();
+  // Con una API forzada no se busca la publicada: la forzada es la que manda.
+  if (apiForzada()) return lista;
   const p = await apiPublicada();
   return p ? [p, ...lista.filter((c) => c !== p)] : lista;
 }
