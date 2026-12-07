@@ -16,6 +16,9 @@ const opts = {
   prefijo: PREFIJO,
   planos: ['src/js/boot.ts'],
   tags: Object.fromEntries(Object.entries(mapaRutas()).map(([t, r]) => [t, fuente(r)])),
+  // Contrato de plugin (iswc-plugin/v1): otras apps cargan los `peon-*` con `iswcLoader.loadPlugin({ app: 'peon', repo, sha })`
+  // (dist/cdn/plugin.json + peonLoader.min.mjs). Repo público: jsDelivr lo sirve por SHA.
+  plugin: { app: 'peon', repo: 'Jeff-Aporta/front-peon', titulo: 'Peón en Marcha' },
   html: [{ archivo: 'index.html', kit: [...SHELL_CRITICO], app: tagsArranque() }, { archivo: 'view/demo/index.html', kit: [...KIT_TAGS], app: ['view/demo/components/peon-galeria.ts'] }],
 };
 await construirApp(opts);
