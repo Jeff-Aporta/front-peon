@@ -23,6 +23,8 @@ deno task check              # typecheck
 deno task test:all           # build → check → pin → test:health → test:e2e (cooldown x600)
 deno task pin                # inventario de pines (un SHA, sin refs mutables)
 deno task pin --nuevo=<sha40|ultimo> && deno task vendor:ISWC   # subir el kit
+deno task controllers:tipos          # baja los tipos que sirve el API (src/types/) y los declara en deno.json
+deno task detectar:vendor            # el detector de controllers de DER vendorizados (sale con 1 si hay hallazgos)
 deno task sync:entregable    # solo si existe el par _entregable: gate en verde → copia
 ```
 
@@ -49,6 +51,7 @@ front-peon/
 ├── deno.json · tsconfig.json   ← `iswc.host`: dónde se publica la app
 ├── assets/                     ← dl.js (rutas) · iconify/<set>/<n>.svg
 ├── src/
+│   ├── types/                 ← los tipos que sirve el API (los `.d.ts` del módulo; NO EDITAR)
 │   ├── js/
 │   │   ├── iswc.ts             ← pin canónico del kit
 │   │   ├── kit-tags.ts         ← REGISTRO ÚNICO de tags (kit, app, vistas)

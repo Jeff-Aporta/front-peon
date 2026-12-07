@@ -15,7 +15,13 @@
  */
 import { UsuarioSchema } from "../consts/schemas/api.schemas.js";
 import { API_PUBLICA } from "./config.js";
+import { moduloDe, MODULO_APP } from "./controllers.js";
+import { ZDefModuloSchema } from "../consts/schemas/controllers.schemas.js";
 import type { Usuario } from "../consts/schemas/api.schemas.js";
+import type { Cliente, DefModulo } from "../consts/schemas/controllers.schemas.js";
+
+/** El cliente del módulo de la app y las rutas que publica (el módulo servido por el API). */
+type ClienteApp = { cliente: Cliente; def: DefModulo };
 
 const CLAVE_TOKEN = "peon:token";
 
@@ -278,52 +284,101 @@ export async function api<T = unknown>(
   }
 }
 
+/** El cliente del módulo de la app por API (el que sirve el propio API: no hay copia local del cliente de DER). */
+const clientes = new Map<string, ClienteApp>();
+
+/** El cliente del API indicado, con el token de sesión al día. */
+async function clientePara(base: string): Promise<ClienteApp> {
+  const ya = clientes.get(base);
+  if (ya) {
+    ya.cliente.setToken(sesion.token);
+    return ya;
+  }
+  const mod = await moduloDe(base, MODULO_APP);
+  const cliente = mod.crear({ baseUrl: base, token: sesion.token });
+  const app: ClienteApp = { cliente, def: ZDefModuloSchema.parse(mod.definicion) };
+  clientes.set(base, app);
+  return app;
+}
+
+/** Las llaves de los `{param}` de un camino del módulo, si el camino encaja (o `null` si no). */
+function llavesDe(patron: string, camino: string): Record<string, string> | null {
+  const partes = patron.split("/");
+  const reales = camino.split("/");
+  if (partes.length !== reales.length) return null;
+  const llaves: Record<string, string> = {};
+  for (let i = 0; i < partes.length; i++) {
+    const p = partes[i] ?? "";
+    const r = reales[i] ?? "";
+    if (p.startsWith("{") && p.endsWith("}")) {
+      llaves[p.slice(1, -1)] = decodeURIComponent(r);
+      continue;
+    }
+    if (p !== r) return null;
+  }
+  return llaves;
+}
+
+/** La ruta del módulo que sirve el API para un método y un camino, con las llaves de sus parámetros. */
+function rutaDelModulo(def: DefModulo, metodo: string, camino: string): { clave: string; llaves: Record<string, string> } | null {
+  for (const [clave, ruta] of Object.entries(def.irregularPaths ?? {})) {
+    if (ruta.method !== metodo) continue;
+    const llaves = llavesDe(ruta.path, camino);
+    if (llaves) return { clave, llaves };
+  }
+  return null;
+}
+
+/** El estado de un error del cliente de controllers (`null` si no lo tiene: es un fallo de red). */
+function estadoDe(e: unknown): number | null {
+  if (typeof e !== "object" || e === null) return null;
+  const s = (e as { status?: unknown }).status;
+  if (typeof s === "number") return s;
+  if (e instanceof Error && e.name === "ValidationError") return 404;
+  return null;
+}
+
 async function apiDirecta<T>(
   metodo: string,
   ruta: string,
   cuerpo?: unknown,
 ): Promise<T> {
-  const headers: Record<string, string> = {};
-  if (cuerpo !== undefined) headers["content-type"] = "application/json";
-  if (sesion.token) headers.authorization = `Bearer ${sesion.token}`;
-  const pedir = (base: string) =>
-    fetch(`${base}/${ruta}`, {
-      method: metodo,
-      headers,
-      body: cuerpo === undefined ? null : JSON.stringify(cuerpo),
-    });
+  const [camino, consulta] = ruta.split("?");
+  const caminoRuta = camino ?? ruta;
+  const pedir = async (base: string): Promise<T> => {
+    const { cliente, def } = await clientePara(base);
+    const encontrada = rutaDelModulo(def, metodo, caminoRuta);
+    if (!encontrada) throw new ErrorApi(0, `El API no publica la ruta ${metodo} ${ruta}`);
+    // En un GET, el cuerpo es la consulta (así la manda el cliente de controllers); en el resto, el cuerpo es el dato.
+    const datos = metodo === "GET" ? (consulta ? Object.fromEntries(new URLSearchParams(consulta)) : cuerpo) : cuerpo;
+    return await cliente.call<T>(encontrada.clave, datos, encontrada.llaves);
+  };
   let base = await elegirServidor();
   if (!base) throw new ErrorApi(0, SIN_SERVIDOR);
-  let r: Response;
   try {
-    r = await pedir(base);
-  } catch {
+    return await pedir(base);
+  } catch (e) {
+    if (e instanceof ErrorApi) throw e;
+    const estado = estadoDe(e);
+    if (estado !== null) {
+      if (estado === 401 && ruta !== "sesion") cerrarLocal();
+      throw new ErrorApi(estado, e instanceof Error ? e.message : String(e));
+    }
     // Falló por red: el servidor elegido se cayó. Se vuelve a elegir (local → en línea) y se reintenta una vez.
     base = await elegirServidor(true);
     if (!base) throw new ErrorApi(0, SIN_SERVIDOR);
     try {
-      r = await pedir(base);
-    } catch {
+      return await pedir(base);
+    } catch (e2) {
+      if (e2 instanceof ErrorApi) throw e2;
+      const estado2 = estadoDe(e2);
+      if (estado2 !== null) {
+        if (estado2 === 401 && ruta !== "sesion") cerrarLocal();
+        throw new ErrorApi(estado2, e2 instanceof Error ? e2.message : String(e2));
+      }
       throw new ErrorApi(0, SIN_SERVIDOR);
     }
   }
-  const texto = await r.text();
-  let datos: unknown = null;
-  try {
-    datos = texto ? JSON.parse(texto) : null;
-  } catch {
-    datos = texto;
-  }
-  if (!r.ok) {
-    const msg = datos && typeof datos === "object" && "error" in datos
-      ? String((datos as { error: unknown }).error)
-      : datos && typeof datos === "object" && "message" in datos
-      ? String((datos as { message: unknown }).message)
-      : `Error ${r.status}`;
-    if (r.status === 401 && ruta !== "sesion") cerrarLocal();
-    throw new ErrorApi(r.status, msg);
-  }
-  return datos as T;
 }
 
 function fijarUsuario(u: unknown): Usuario | null {

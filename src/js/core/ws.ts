@@ -1,21 +1,41 @@
-// @contexto HANDOFF.md · api-peon/src/ws.ts · DER/src/03-plugins/websocket/
+// @contexto HANDOFF.md · api-peon/src/ws.ts
 /**
- * ws.ts — el canal en vivo de la app: un WebSocket con el servidor, con el MISMO contrato que el servidor
- * (el plugin de DER: `protocolo.ts` + `schemas.ts` con Zod).
+ * ws.ts — el canal en vivo de la app: un WebSocket con el servidor, con el contrato de la APP
+ * (el mismo que usa el servidor: `api-peon/src/ws.ts`).
  *
  * Por el socket solo pasan avisos (cambios, notificaciones, el puesto que se acaba de encontrar) y consultas de
  * SOLO LECTURA. Nada que mute datos: eso va por HTTP, con su token y su proteccion.
  *
  * El socket se autentica con el mismo token de sesion que la API (JWT HS256). Si el servidor no acepta el
  * upgrade, la app sigue con el SSE (`api.ts`), que hace lo mismo: el tiempo real nunca se queda cojo.
+ *
+ * El cliente es de la app: el front no vendoriza el de DER (lo que consume de DER son los controllers que sirve su
+ * API, por `GET /api/public-controllers`; ver `core/controllers.ts`).
  */
-// La copia vendorizada del plugin de DER (el navegador no puede importar una URL https; la copia sale del
-// SHA pineado de DER con `deno task vendor:DER`, asi que el contrato es el MISMO que usa el servidor).
-import { crearClienteWebSocket } from "../../vendor/der/websocket/client.js";
+import { ZAvisoSchema } from "../consts/schemas/ws.schemas.js";
 import { elegirServidor, sesion } from "./api.js";
-import type { ClienteWebSocket } from "../../vendor/der/websocket/client.js";
 
-let cliente: ClienteWebSocket | null = null;
+/** El cliente del socket: los avisos que oyen, y si está conectado. */
+export type ClienteSocket = {
+  alRecibir(tipo: string, fn: (datos: Record<string, unknown>) => void): () => void;
+  pedir(datos: Record<string, unknown>): void;
+  cerrar(): void;
+  readonly conectado: boolean;
+};
+
+/** Lo que el cliente necesita para conectar. */
+type OpcionesCliente = {
+  /** La URL del socket (`ws://` o `wss://`). */
+  url: string;
+  /** Token de sesion: va en la query porque el navegador no puede mandar cabeceras en un WebSocket. */
+  token: string;
+  /** Se llama cuando el socket se abre. */
+  alAbrir?: (() => void) | undefined;
+  /** Se llama cuando se pierde la conexion. */
+  alCerrar?: (() => void) | undefined;
+};
+
+let cliente: ClienteSocket | null = null;
 let tokenCliente: string | null = null;
 const oyentes = new Map<string, Set<(datos: Record<string, unknown>) => void>>();
 
@@ -27,6 +47,102 @@ function urlSocket(base: string): string {
   url.pathname = `${ruta}/ws`;
   url.search = "";
   return url.toString();
+}
+
+/** Conecta (y reconecta) al socket del servidor: el token va en la query. */
+function crearCliente(opciones: OpcionesCliente): ClienteSocket {
+  const oyentesLocal = new Map<string, Set<(datos: Record<string, unknown>) => void>>();
+  let socket: WebSocket | null = null;
+  let cerrado = false;
+  let intentos = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const avisa = (tipo: string, datos: Record<string, unknown>): void => {
+    for (const fn of oyentesLocal.get(tipo) ?? []) {
+      try {
+        fn(datos);
+      } catch { /* un oyente que falla no tumba los demas */ }
+    }
+  };
+
+  const reintentar = (): void => {
+    if (cerrado || timer) return;
+    intentos++;
+    // Espera creciente hasta 30 s: si el servidor no esta, no se le martillea.
+    const espera = Math.min(30000, 500 * 2 ** Math.min(intentos, 6));
+    timer = setTimeout(() => {
+      timer = undefined;
+      conectar();
+    }, espera);
+  };
+
+  const conectar = (): void => {
+    if (cerrado) return;
+    const url = `${opciones.url}${opciones.url.includes("?") ? "&" : "?"}token=${encodeURIComponent(opciones.token)}`;
+    try {
+      socket = new WebSocket(url);
+    } catch {
+      reintentar();
+      return;
+    }
+    socket.onopen = () => {
+      intentos = 0;
+      opciones.alAbrir?.();
+    };
+    socket.onmessage = (e) => {
+      let crudo: unknown;
+      try {
+        crudo = JSON.parse(String(e.data ?? ""));
+      } catch {
+        return;
+      }
+      const aviso = ZAvisoSchema.safeParse(crudo);
+      if (!aviso.success) return;
+      const datos = aviso.data.datos ?? {};
+      avisa(aviso.data.tipo, datos);
+      if (aviso.data.tipo === "hola") avisa("*", datos);
+    };
+    socket.onclose = () => {
+      socket = null;
+      opciones.alCerrar?.();
+      reintentar();
+    };
+    socket.onerror = () => {
+      try {
+        socket?.close();
+      } catch { /* ya estaba cerrado */ }
+    };
+  };
+
+  conectar();
+
+  return {
+    alRecibir(tipo, fn) {
+      const set = oyentesLocal.get(tipo) ?? new Set();
+      set.add(fn);
+      oyentesLocal.set(tipo, set);
+      return () => set.delete(fn);
+    },
+    pedir(datos) {
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        try {
+          socket.send(JSON.stringify(datos));
+        } catch { /* se reconecta solo */ }
+      }
+    },
+    cerrar() {
+      cerrado = true;
+      if (timer) clearTimeout(timer);
+      timer = undefined;
+      try {
+        socket?.close();
+      } catch { /* ya estaba cerrado */ }
+      socket = null;
+    },
+    get conectado() {
+      return socket?.readyState === WebSocket.OPEN;
+    },
+  };
 }
 
 /** Conecta el socket (una sola vez; si cambia el servidor, se rehace). */
@@ -45,7 +161,7 @@ function conectar(): void {
   void (async () => {
     const base = await elegirServidor();
     if (!base || token !== sesion.token) return;
-    const c = crearClienteWebSocket({
+    const c = crearCliente({
       url: urlSocket(base),
       token,
       alCerrar: () => {
