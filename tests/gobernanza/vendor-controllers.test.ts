@@ -20,7 +20,7 @@ export default definirPruebas([
   {
     nombre: 'vendor: el front no vendoriza controllers de DER ni los importa directamente',
     categoria: 'what',
-    async correr({ expect }) {
+    correr({ expect }) {
       const r = spawnSync(Deno.execPath(), ['run', '-A', join(RAIZ, 'scripts', 'gate', 'detectar-vendor.mjs')], {
         cwd: RAIZ,
         encoding: 'utf8',

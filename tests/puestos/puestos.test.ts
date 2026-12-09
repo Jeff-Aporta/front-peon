@@ -7,6 +7,7 @@
 //   W-PUE-04  con dos candidatos igual de buenos NO hay candidato claro (no se propone a ciegas)
 //   W-PUE-05  un puesto de otro municipio no se propone
 import { definirPruebas } from "../../src/vendor/iswc-base/tools/pruebas.ts";
+import type { PuestoCatalogo } from "./schemas.js";
 
 // `core/api.ts` (del que cuelga el módulo) se suscribe a `window` al cargarse: en Deno no existe, así que se
 // pone un mínimo antes de importarlo.
@@ -22,17 +23,6 @@ const {
   puntajePuesto,
   UMBRAL_EMPAREJE,
 } = await import("../../src/js/core/puestos.ts");
-type PuestoCatalogo = {
-  codigo: string;
-  nombre: string;
-  municipio: string;
-  departamento: string | null;
-  direccion: string | null;
-  lat: number | null;
-  lon: number | null;
-  fuente: string;
-};
-
 const CATALOGO: PuestoCatalogo[] = [
   {
     codigo: "DIV-63001-1",
@@ -97,7 +87,6 @@ export default definirPruebas([
         "puestos que no se parecen",
         puntajePuesto("COLEGIO SAN JOSE", "IE TERESITA MONTES") <
           UMBRAL_EMPAREJE,
-        true,
       );
     },
   },
@@ -109,7 +98,7 @@ export default definirPruebas([
         nombre: "ie laura vicuña",
         municipio: "Armenia",
       }, CATALOGO);
-      expect("encuentra el puesto", !!p, true);
+      expect("encuentra el puesto", !!p);
       eq("y es el correcto", p?.codigo, "DIV-63001-1");
     },
   },
@@ -199,7 +188,6 @@ export default definirPruebas([
           { nombre: "colegio san jose", municipio: "Calarcá" },
           CATALOGO,
         ),
-        true,
       );
     },
   },

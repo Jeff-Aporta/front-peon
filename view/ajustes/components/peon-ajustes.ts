@@ -6,7 +6,7 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, avisar, html } from '../../../src/js/base/componente.js';
-import type { VistaProps } from '../../../src/js/consts/schemas/componentes.schemas.js';
+import type { VistaProps } from '../../../src/js/consts/schemas/componentes/schemas.js';
 import { cambiarClave, elegirServidor, salir, servidor, sesion } from '../../../src/js/core/api.js';
 import { PERMISOS_TEXTO } from '../../../src/js/core/catalogos.js';
 import { grupoPestanas } from '../../../src/js/core/pestanas.js';

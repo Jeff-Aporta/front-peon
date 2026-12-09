@@ -10,10 +10,11 @@
  * Estilo del afiche: fondo morado con luz, tablero morado/blanco abajo y la cinta de la bandera.
  */
 import { CAMPANA } from './config.js';
+import type { FormatoBanner } from './schemas.js';
 
-export type Formato = { id: string; titulo: string; ancho: number; alto: number; ayuda: string };
 
-export const FORMATOS: Formato[] = [
+
+export const FORMATOS: FormatoBanner[] = [
   { id: 'cuadrada', titulo: 'Pieza cuadrada', ancho: 1080, alto: 1080, ayuda: 'Para publicaciones y estados de WhatsApp' },
   { id: 'historia', titulo: 'Historia vertical', ancho: 1080, alto: 1920, ayuda: 'Para historias de Instagram, Facebook y WhatsApp' },
   { id: 'banner', titulo: 'Banner', ancho: 1500, alto: 500, ayuda: 'Para portadas de perfil y grupos' },
@@ -64,7 +65,7 @@ function textoEnLineas(c: CanvasRenderingContext2D, texto: string, x: number, y:
 }
 
 /** Dibuja la pieza en un canvas nuevo. */
-export async function dibujarPieza(f: Formato): Promise<HTMLCanvasElement> {
+export async function dibujarPieza(f: FormatoBanner): Promise<HTMLCanvasElement> {
   const lienzo = document.createElement('canvas');
   lienzo.width = f.ancho;
   lienzo.height = f.alto;
@@ -171,7 +172,7 @@ export async function dibujarPieza(f: Formato): Promise<HTMLCanvasElement> {
 }
 
 /** PNG de la pieza como archivo (para descargar o compartir). */
-export async function archivoPieza(f: Formato): Promise<File> {
+export async function archivoPieza(f: FormatoBanner): Promise<File> {
   const lienzo = await dibujarPieza(f);
   const blob = await new Promise<Blob>((ok, mal) => lienzo.toBlob((b) => (b ? ok(b) : mal(new Error('No se pudo crear la imagen'))), 'image/png'));
   return new File([blob], `peon-en-marcha-${f.id}.png`, { type: 'image/png' });

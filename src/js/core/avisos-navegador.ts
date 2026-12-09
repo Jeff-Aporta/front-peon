@@ -7,7 +7,7 @@
  * El push con la app cerrada (Web Push/VAPID, y FCM en Android con Capacitor) lo deja listo el plugin de DER
  * (`POST /api/notificaciones/suscribir`); se activa cuando haya claves VAPID y service worker (HANDOFF).
  */
-import type { Notificacion } from '../consts/schemas/api.schemas.js';
+import type { Notificacion } from '../consts/schemas/api/schemas.js';
 
 const TITULO = document.title.replace(/^\(\d+\+?\)\s*/, '') || 'Peón en Marcha';
 let vistos: Set<string> | null = null;
@@ -22,7 +22,8 @@ export const permisoAvisos = (): NotificationPermission | 'no' => (hayNotificaci
 export async function pedirPermisoAvisos(): Promise<NotificationPermission | 'no'> {
   if (!hayNotificaciones()) return 'no';
   try {
-    return await Notification.requestPermission();
+    const permiso = await Notification.requestPermission();
+    return permiso;
   } catch {
     return Notification.permission;
   }

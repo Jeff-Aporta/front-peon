@@ -13,15 +13,14 @@
  * medio no deja leerse (CORS), la pieza usa la foto oficial del candidato.
  */
 import { avisar, html } from '../base/componente.js';
-import type { NoticiaFila } from '../consts/schemas/api.schemas.js';
-import { api, puede } from './api.js';
+import type { NoticiaFila } from '../consts/schemas/api/schemas.js';
+import type { DatosPieza, FormatoPieza, Plantilla } from './schemas.js';
+import { api } from './api.js';
 import { CAMPANA } from './config.js';
 import { fuenteDe } from './noticias.js';
 import { textoError } from './ui.js';
 
-type Formato = 'cuadrada' | 'historia';
-type Plantilla = 'titular' | 'cita';
-const MEDIDAS: Record<Formato, [number, number]> = { cuadrada: [1080, 1080], historia: [1080, 1920] };
+const MEDIDAS: Record<FormatoPieza, [number, number]> = { cuadrada: [1080, 1080], historia: [1080, 1920] };
 
 const C = {
   morado: '#5B1FA6',
@@ -58,12 +57,13 @@ async function aDataUrl(url: string): Promise<string | null> {
     const r = await fetch(url, { mode: 'cors' });
     if (!r.ok) return null;
     const b = await r.blob();
-    return await new Promise((ok) => {
+    const dataUrl = await new Promise<string | null>((ok) => {
       const f = new FileReader();
       f.onload = () => ok(String(f.result));
       f.onerror = () => ok(null);
       f.readAsDataURL(b);
     });
+    return dataUrl;
   } catch {
     return null;
   }
@@ -89,10 +89,9 @@ function tablero(y: number, ancho: number, lado: number): string {
   return `<rect y="${y}" width="${ancho}" height="${lado * 2}" fill="#fff"/>${s}`;
 }
 
-export type DatosPieza = { titular: string; fuente: string; imagen: string | null; logo: string | null; foto: string | null };
 
 /** SVG de la pieza (determinista: solo depende de los datos). */
-export function svgPieza(d: DatosPieza, formato: Formato, plantilla: Plantilla): string {
+export function svgPieza(d: DatosPieza, formato: FormatoPieza, plantilla: Plantilla): string {
   const [W, H] = MEDIDAS[formato];
   const historia = formato === 'historia';
   const fam = `'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif`;
@@ -134,7 +133,7 @@ export function svgPieza(d: DatosPieza, formato: Formato, plantilla: Plantilla):
 }
 
 /** SVG → PNG (canvas). */
-async function aPng(svg: string, formato: Formato): Promise<Blob> {
+async function aPng(svg: string, formato: FormatoPieza): Promise<Blob> {
   const [W, H] = MEDIDAS[formato];
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   try {
@@ -146,7 +145,8 @@ async function aPng(svg: string, formato: Formato): Promise<Blob> {
     c.width = W;
     c.height = H;
     c.getContext('2d')!.drawImage(img, 0, 0, W, H);
-    return await new Promise((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error('No se pudo crear el PNG'))), 'image/png'));
+    const png = await new Promise<Blob>((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error('No se pudo crear el PNG'))), 'image/png'));
+    return png;
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -169,7 +169,7 @@ export function creadorPiezas(filas: () => NoticiaFila[]): HTMLElement {
   previa.className = 'creador-previa';
   let lista: NoticiaFila[] = filas();
   let elegida: NoticiaFila | null = lista[0] ?? null;
-  let formato: Formato = 'cuadrada';
+  let formato: FormatoPieza = 'cuadrada';
   let plantilla: Plantilla = 'titular';
   let titular = elegida?.titulo ?? CAMPANA.lema;
   let svg = '';
@@ -210,7 +210,7 @@ export function creadorPiezas(filas: () => NoticiaFila[]): HTMLElement {
     }).catch(() => {});
   }
   llenar();
-  const boton = (grupo: string, valor: string, texto: string, activo: boolean, f: () => void) => html`<button type="button" class="opcion" data-grupo=${grupo} ?data-activa=${activo} onclick=${(e: Event) => { caja.querySelectorAll(`[data-grupo="${grupo}"]`).forEach((b) => b.removeAttribute('data-activa')); (e.currentTarget as HTMLElement).setAttribute('data-activa', ''); f(); void repintar(); }}>${texto}</button>`;
+  const boton = (grupo: string, _valor: string, texto: string, activo: boolean, f: () => void) => html`<button type="button" class="opcion" data-grupo=${grupo} ?data-activa=${activo} onclick=${(e: Event) => { caja.querySelectorAll(`[data-grupo="${grupo}"]`).forEach((b) => b.removeAttribute('data-activa')); (e.currentTarget as HTMLElement).setAttribute('data-activa', ''); f(); void repintar(); }}>${texto}</button>`;
   caja.append(html`
     <div class="creador-panel">
       <label class="creador-campo"><span>Noticia</span>${selector}</label>

@@ -8,15 +8,15 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, avisar, html } from '../../base/componente.js';
-import type { PeonFichaPersonaProps } from '../../consts/schemas/componentes.schemas.js';
-import type { PersonaFila, ResultadoPuesto } from '../../consts/schemas/api.schemas.js';
+import type { PeonFichaPersonaProps } from '../../consts/schemas/componentes/schemas.js';
+import type { PersonaFila, ResultadoPuesto } from '../../consts/schemas/api/schemas.js';
 import { api, sesion } from '../../core/api.js';
 import { fecha } from '../../core/catalogos.js';
 import { grupoPestanas } from '../../core/pestanas.js';
 import { bloquePuestoManual } from '../../core/puesto-manual.js';
 import { estadoPuesto, tarjetaPuesto, textoError, valor } from '../../core/ui.js';
+import type { Evento } from './schemas.js';
 
-type Evento = { id: number; accion: string; actor: string; detalle: unknown; creado: string };
 
 const ACCIONES: Record<string, string> = {
   'persona.registrada': 'Registró a la persona',
@@ -25,8 +25,6 @@ const ACCIONES: Record<string, string> = {
   'persona.archivada': 'Eliminó el registro',
   'captcha.resuelto': 'Resolvió la verificación de la fuente',
 };
-
-const oculto = (v: string | null) => (v ? v : html`<span class="oculto">oculto</span>`);
 
 class PeonFichaPersona extends Componente<PeonFichaPersonaProps> {
   static tag = 'peon-ficha-persona';

@@ -12,17 +12,14 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, avisar, html } from '../../../src/js/base/componente.js';
-import type { VistaProps } from '../../../src/js/consts/schemas/componentes.schemas.js';
-import type { PerfilAdmin } from '../../../src/js/consts/schemas/api.schemas.js';
+import type { VistaProps } from '../../../src/js/consts/schemas/componentes/schemas.js';
+import type { PerfilAdmin } from '../../../src/js/consts/schemas/api/schemas.js';
 import { api, puede, sesion } from '../../../src/js/core/api.js';
 import { PERMISOS_TEXTO, ROLES, fecha } from '../../../src/js/core/catalogos.js';
 import { grupoPestanas } from '../../../src/js/core/pestanas.js';
 import { copiar, textoError, valor } from '../../../src/js/core/ui.js';
+import type { Captcha, Creado, Evento, Mensaje } from './schemas.js';
 
-type Creado = { cedula: string; claveTemporal: string; mensaje: string; whatsappUrl: string };
-type Mensaje = { id: number; destino: string; whatsapp: string; estado: string; creado: string; enviado: string | null };
-type Captcha = { id: string; imagen: string; creado: string; cedula: string };
-type Evento = { id: number; actorNombre: string; texto: string; objeto: string | null; ip: string | null; creado: string };
 
 const cargando = () => html`<iswc-empty-state estado="cargando"></iswc-empty-state>`;
 const fallo = (e: unknown) => html`<iswc-callout color="danger">${textoError(e)}</iswc-callout>`;

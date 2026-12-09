@@ -7,9 +7,10 @@
  * Se repinta solo cuando llega `cambio` { entidad: "fragmento", pagina } (lo emite la API al editar).
  */
 import { api } from './api.js';
+import type { Fragmento } from './schemas.js';
+
 import { pintarMd } from './md.js';
 
-type Fragmento = { indice: string; formato: 'md' | 'html'; contenido: string };
 
 export function paginaEditable(slug: string): HTMLElement {
   const caja = document.createElement('section');

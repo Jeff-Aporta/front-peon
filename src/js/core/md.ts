@@ -9,9 +9,10 @@
  * Escriben noticias solo quienes tienen `publicar_noticias` (y el VPS), pero el saneado no depende de eso.
  */
 import { mdToHtml } from '@jeff-aporta/iswc-base/helpers/md-lite.min.mjs';
+import type { Hidratacion } from './schemas.js';
+
 import { hydrateMdEmbeds } from '@jeff-aporta/iswc-base/helpers/md-hydrate.min.mjs';
 
-type Hidratacion = { cancelar(): void };
 const aHtml = mdToHtml as (src: string, o?: { tags?: Set<string>; componentes?: boolean }) => string;
 const hidratar = hydrateMdEmbeds as (root: ParentNode, tags: Set<string>) => Hidratacion;
 

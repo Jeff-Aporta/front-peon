@@ -4,7 +4,7 @@
  * La forma canónica completa vive en el kit (`@iswc/loader-schemas`, pineado en deno.json);
  * aquí solo el subconjunto que la app llama, validado en runtime.
  */
-import { z } from '../../base/zod.js';
+import { z } from '../../../base/zod.js';
 
 const fn = <T>() => z.custom<T>((v) => typeof v === 'function');
 

@@ -7,7 +7,7 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente } from '../../../src/js/base/componente.js';
-import type { VistaProps } from '../../../src/js/consts/schemas/componentes.schemas.js';
+import type { VistaProps } from '../../../src/js/consts/schemas/componentes/schemas.js';
 import { grupoPestanas } from '../../../src/js/core/pestanas.js';
 
 class PeonChatVps extends Componente<VistaProps> {

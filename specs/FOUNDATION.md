@@ -14,7 +14,7 @@
    - UI con `iswc-*` y tokens `--iswc-*`; estilos en SCSS.
    - Cada componente: `.ts` + `.scss` + `.md` (6 secciones) + `.json` (playground) + registro en
      `kit-tags.ts` y en la galería; cada vista con su `index.html`, `README.md` y demo.
-   - Zod para todos los tipos, con schemas en `*.schemas.ts` aparte de la lógica.
+   - Zod para todos los tipos, con los schemas en `schemas.ts` (uno por area) aparte de la lógica.
    - Cache busting `?v=<hash>`; una sola URL por módulo.
 4. **No inventes contratos**: los huecos van a la sección 7 de la spec y a `W2H.md`.
 5. **Cada agente entrega con pruebas** de la sección 6 de su spec, en el formato común del kit.

@@ -9,14 +9,14 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, html } from '../../../src/js/base/componente.js';
-import type { VistaProps } from '../../../src/js/consts/schemas/componentes.schemas.js';
-import type { FichaMiembro, Miembro } from '../../../src/js/consts/schemas/api.schemas.js';
+import type { VistaProps } from '../../../src/js/consts/schemas/componentes/schemas.js';
+import type { FichaMiembro, Miembro } from '../../../src/js/consts/schemas/api/schemas.js';
 import { api } from '../../../src/js/core/api.js';
 import { ROLES, fecha } from '../../../src/js/core/catalogos.js';
 import { grupoPestanas } from '../../../src/js/core/pestanas.js';
 import { estadoPuesto, tarjetaPuesto, textoError } from '../../../src/js/core/ui.js';
+import type { Nodo } from './schemas.js';
 
-type Nodo = { id: string; parent: string | null; name: string; rol: string; activo: boolean; registros: number; creados: number; creado: string; yo: boolean };
 
 const oculto = (v: string | null) => v ?? html`<span class="oculto">oculto</span>`;
 

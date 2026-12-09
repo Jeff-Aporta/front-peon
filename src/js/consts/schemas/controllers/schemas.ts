@@ -8,7 +8,7 @@
  *
  * La copia local se vigila con `tests/gobernanza/controllers-tipos.test.ts` (si el API está a mano).
  */
-import { z } from '../../base/zod.js';
+import { z } from '../../../base/zod.js';
 import type { Cliente, ConfigCliente, Controller } from '@peon/peon';
 
 export type { Cliente, ConfigCliente, Controller };

@@ -71,9 +71,6 @@ export const VIEW_TAGS = {
   ajustes: ['peon-ajustes'],
 } as const satisfies Record<string, readonly `peon-${string}`[]>;
 
-export type AppTag = (typeof APP_TAGS)[number] | (typeof VIEW_TAGS)[keyof typeof VIEW_TAGS][number];
-export type Vista = keyof typeof VIEW_TAGS;
-
 /** Carpeta publicada (relativa a `dist/cdn/`) de un componente propio; `null` si no es de la app. */
 export function rutaComponente(tag: string): string | null {
   if ((APP_TAGS as readonly string[]).includes(tag)) return `js/components/${PREFIJO}/`;

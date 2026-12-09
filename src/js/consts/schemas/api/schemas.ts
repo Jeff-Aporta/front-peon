@@ -1,6 +1,6 @@
 // @contexto api-peon/src/rutas/sesion.ts
 /** api.schemas.ts — lo que llega del API se parsea aquí (Zod); los tipos salen de `z.infer<>`. */
-import { z } from '../../base/zod.js';
+import { z } from '../../../base/zod.js';
 
 export const UsuarioSchema = z.object({
   cedula: z.string(),

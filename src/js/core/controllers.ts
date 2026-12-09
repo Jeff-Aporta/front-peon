@@ -17,14 +17,14 @@
  * Los tipos del módulo son los que publica el API (su `.d.ts`, guardado en `src/types/`): ver
  * `consts/schemas/controllers.schemas.ts`.
  */
-import { ZManifiestoSchema } from "../consts/schemas/controllers.schemas.js";
-import type { Manifiesto } from "../consts/schemas/controllers.schemas.js";
+import { ZManifiestoSchema } from "../consts/schemas/controllers/schemas.js";
+import type { ModuloApp } from './schemas.js';
+
+import type { Manifiesto } from "../consts/schemas/controllers/schemas.js";
 
 /** El módulo de la app (el plugin con sus rutas) en el manifiesto del API. */
 export const MODULO_APP = "peon";
 
-/** Un módulo del API con los tipos que publica (su `.d.ts`). */
-export type ModuloApp = typeof import("@peon/peon");
 
 /** El manifiesto ya leído, por API. */
 const manifiestos = new Map<string, Manifiesto>();

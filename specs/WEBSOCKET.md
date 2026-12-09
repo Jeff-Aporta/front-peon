@@ -11,7 +11,7 @@
 | La skill | DER: `skills/websocket.md` | La guía del plugin (seguridad, contrato, Deno Deploy). |
 | El cliente de la app | `src/js/core/ws.ts` | Conecta, reconecta y entrega los avisos. |
 | El respaldo | `src/js/core/api.ts` | El SSE (`GET /api/eventos`), de antes. Sigue vivo. |
-| El contrato de la app | `src/js/consts/schemas/api.schemas.ts` | `PuestoEncontradoSchema` (el aviso del puesto). |
+| El contrato de la app | `src/js/consts/schemas/api/schemas.ts` | `PuestoEncontradoSchema` (el aviso del puesto). |
 | Quien lo consume | `view/registro/components/peon-registro.ts` | La pantalla de registro: el puesto se actualiza solo. |
 
 ## 2. Cómo se usa en una vista

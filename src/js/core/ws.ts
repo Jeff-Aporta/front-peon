@@ -12,28 +12,9 @@
  * El cliente es de la app: el front no vendoriza el de DER (lo que consume de DER son los controllers que sirve su
  * API, por `GET /api/public-controllers`; ver `core/controllers.ts`).
  */
-import { ZAvisoSchema } from "../consts/schemas/ws.schemas.js";
+import { ZAvisoSchema } from "../consts/schemas/ws/schemas.js";
 import { elegirServidor, sesion } from "./api.js";
-
-/** El cliente del socket: los avisos que oyen, y si está conectado. */
-export type ClienteSocket = {
-  alRecibir(tipo: string, fn: (datos: Record<string, unknown>) => void): () => void;
-  pedir(datos: Record<string, unknown>): void;
-  cerrar(): void;
-  readonly conectado: boolean;
-};
-
-/** Lo que el cliente necesita para conectar. */
-type OpcionesCliente = {
-  /** La URL del socket (`ws://` o `wss://`). */
-  url: string;
-  /** Token de sesion: va en la query porque el navegador no puede mandar cabeceras en un WebSocket. */
-  token: string;
-  /** Se llama cuando el socket se abre. */
-  alAbrir?: (() => void) | undefined;
-  /** Se llama cuando se pierde la conexion. */
-  alCerrar?: (() => void) | undefined;
-};
+import type { ClienteSocket, OpcionesCliente } from "./schemas.js";
 
 let cliente: ClienteSocket | null = null;
 let tokenCliente: string | null = null;

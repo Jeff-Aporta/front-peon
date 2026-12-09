@@ -12,15 +12,17 @@
  * `emparejarPuesto()` es PURA (no toca la red): se prueba con catálogos de mentira (tests/puestos/puestos.test.ts).
  */
 import { z } from "../base/zod.js";
+import type { DatosPuesto, PuestoOficial } from './schemas.js';
+
 import { api } from "./api.js";
 import {
   PuestoCatalogoSchema,
   PuestoMunicipioSchema,
-} from "../consts/schemas/api.schemas.js";
+} from "../consts/schemas/api/schemas.js";
 import type {
   PuestoCatalogo,
   PuestoMunicipio,
-} from "../consts/schemas/api.schemas.js";
+} from "../consts/schemas/api/schemas.js";
 
 /** Quita tildes, mayúsculas y signos: para comparar nombres de puesto («Café» = «cafe»). */
 export function normalizar(texto: string): string {
@@ -77,8 +79,6 @@ export async function buscarPuestos(
   return filas(datos, PuestoCatalogoSchema);
 }
 
-/** Lo que se compara con el catálogo para proponer un puesto. */
-export type DatosPuesto = { nombre?: string; municipio?: string };
 
 /** Por debajo de este puntaje no hay candidato «claro»: se deja los campos como están y se avisa. */
 export const UMBRAL_EMPAREJE = 0.75;
@@ -139,14 +139,6 @@ export function emparejarPuesto(
   if (empate) return null;
   return mejor;
 }
-/** El puesto oficial contra el que se compara lo que escribió la persona (el que dice la página de la Registraduría). */
-export type PuestoOficial = {
-  codigo: string;
-  nombre: string;
-  municipio: string;
-  departamento?: string | null;
-  direccion?: string | null;
-};
 
 /**
  * ¿Lo que escribió la persona es el mismo puesto que dice la fuente oficial?

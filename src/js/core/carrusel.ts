@@ -5,8 +5,9 @@
  * elegir una llama `alElegir(id)` (la vista pinta esa sección debajo). Estilos en `_carrusel.scss`.
  */
 import { html } from '../base/componente.js';
+import type { Seccion } from './schemas.js';
 
-export type Seccion = { id: string; titulo: string; icono: string; texto?: string };
+
 
 export function carruselSecciones(secciones: Seccion[], activa: string, alElegir: (id: string) => void): HTMLElement {
   const marco = document.createElement('div');

@@ -15,15 +15,15 @@
  *   Token en `localStorage['peon:token']` y cabecera `Authorization: Bearer <token>` en cada llamada.
  *   La app escucha el evento de ventana `peon:sesion` para repintarse cuando cambia la sesión.
  */
-import { UsuarioSchema } from "../consts/schemas/api.schemas.js";
+import { UsuarioSchema } from "../consts/schemas/api/schemas.js";
 import { API_PUBLICA } from "./config.js";
 import { moduloDe, MODULO_APP } from "./controllers.js";
-import { ZDefModuloSchema } from "../consts/schemas/controllers.schemas.js";
-import type { Usuario } from "../consts/schemas/api.schemas.js";
-import type { Cliente, DefModulo } from "../consts/schemas/controllers.schemas.js";
+import { ZDefModuloSchema } from "../consts/schemas/controllers/schemas.js";
+import type { Usuario } from "../consts/schemas/api/schemas.js";
+import type { DefModulo } from "../consts/schemas/controllers/schemas.js";
+import type { ClienteApp } from './schemas.js';
 
-/** El cliente del módulo de la app y las rutas que publica (el módulo servido por el API). */
-type ClienteApp = { cliente: Cliente; def: DefModulo };
+
 
 const CLAVE_TOKEN = "peon:token";
 
@@ -365,12 +365,13 @@ async function apiDirecta<T>(
     if (!encontrada) throw new ErrorApi(0, `El API no publica la ruta ${metodo} ${ruta}`);
     // En un GET, el cuerpo es la consulta (así la manda el cliente de controllers); en el resto, el cuerpo es el dato.
     const datos = metodo === "GET" ? (consulta ? Object.fromEntries(new URLSearchParams(consulta)) : cuerpo) : cuerpo;
-    return await cliente.call<T>(encontrada.clave, datos, encontrada.llaves);
+    return cliente.call<T>(encontrada.clave, datos, encontrada.llaves);
   };
   let base = await elegirServidor();
   if (!base) throw new ErrorApi(0, SIN_SERVIDOR);
   try {
-    return await pedir(base);
+    const respuesta = await pedir(base);
+    return respuesta;
   } catch (e) {
     if (e instanceof ErrorApi) throw e;
     const estado = estadoDe(e);
@@ -382,7 +383,8 @@ async function apiDirecta<T>(
     base = await elegirServidor(true);
     if (!base) throw new ErrorApi(0, SIN_SERVIDOR);
     try {
-      return await pedir(base);
+      const respuesta = await pedir(base);
+      return respuesta;
     } catch (e2) {
       if (e2 instanceof ErrorApi) throw e2;
       const estado2 = estadoDe(e2);

@@ -8,8 +8,8 @@
 import { define } from "@jeff-aporta/iswc-base/core/iswc-element.min.mjs";
 import css from "iswc:css";
 import { avisar, Componente, html } from "../../../src/js/base/componente.js";
-import type { VistaProps } from "../../../src/js/consts/schemas/componentes.schemas.js";
-import type { ResultadoPuesto } from "../../../src/js/consts/schemas/api.schemas.js";
+import type { VistaProps } from "../../../src/js/consts/schemas/componentes/schemas.js";
+import type { ResultadoPuesto } from "../../../src/js/consts/schemas/api/schemas.js";
 import { api } from "../../../src/js/core/api.js";
 import { grupoPestanas } from "../../../src/js/core/pestanas.js";
 import { bloquePuestoManual } from "../../../src/js/core/puesto-manual.js";
@@ -23,7 +23,7 @@ import {
 } from "../../../src/js/core/ui.js";
 import { coincideConOficial } from "../../../src/js/core/puestos.js";
 import { escucharEnVivo } from "../../../src/js/core/ws.js";
-import { PuestoEncontradoSchema } from "../../../src/js/consts/schemas/api.schemas.js";
+import { PuestoEncontradoSchema } from "../../../src/js/consts/schemas/api/schemas.js";
 
 class PeonRegistro extends Componente<VistaProps> {
   static tag = "peon-registro";

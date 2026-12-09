@@ -23,37 +23,16 @@ import {
   coincideConOficial,
   etiquetaPuesto,
 } from "./puestos.js";
-import type { PuestoOficial } from "./puestos.js";
+import type { PuestoOficial } from "./schemas.js";
 import { valor } from "./ui.js";
 import type {
   PuestoCatalogo,
   PuestoMunicipio,
-} from "../consts/schemas/api.schemas.js";
-import type { PuestoManual } from "../consts/schemas/api.schemas.js";
+} from "../consts/schemas/api/schemas.js";
+import type { PuestoManual } from "../consts/schemas/api/schemas.js";
+import type { BloquePuestoManual, Combo } from "./schemas.js";
 
 export type { PuestoManual };
-
-/** El bloque del puesto escrito a mano: lo que devuelve (el puesto escrito y el código del catálogo). */
-export type BloquePuestoManual = {
-  /** El nodo del bloque (va dentro del shadow del componente que lo usa). */
-  nodo: HTMLElement;
-  /** El puesto escrito (o `null` si no hay nada escrito). */
-  leer(): PuestoManual | null;
-  /** El código del puesto elegido en el catálogo oficial (o `null` si no se eligió ninguno). */
-  leerCodigo(): string | null;
-  /** Limpia lo escrito y lo elegido (se llama tras guardar). */
-  limpiar(): void;
-  /**
-   * Compara lo que hay escrito con el puesto que dice la fuente oficial. Si **no** coincide, deja un aviso con la
-   * ubicación que encontró la Registraduría y un botón «Reemplazar» para dejar el dato oficial.
-   */
-  compararConOficial(oficial: PuestoOficial | null, mesa: string | null): void;
-  /** Escribe el puesto oficial en los campos (reemplaza lo que había) y lo deja elegido del catálogo. */
-  reemplazarPorOficial(oficial: PuestoOficial, mesa: string | null): void;
-};
-
-/** El autocompletado del kit (`iswc-combobox`): un input con lista. */
-type Combo = HTMLElement & { value: string; open: boolean };
 
 /**
  * El bloque del puesto escrito a mano. `leer()` devuelve el puesto escrito (o `null` si está vacío) y
@@ -294,7 +273,7 @@ export function bloquePuestoManual(
   if (conCatalogo) comboMun.value = valor(caja, "pm-municipio");
 
   /* El autocompletado del municipio. */
-  let esperaMun = 0;
+  let esperaMun: ReturnType<typeof setTimeout> | undefined;
   comboMun.addEventListener("iswc-show", () => void cargarMunicipios());
   comboMun.addEventListener("iswc-input", (e) => {
     const texto = String(
@@ -314,7 +293,7 @@ export function bloquePuestoManual(
   });
 
   /* El autocompletado del puesto. */
-  let esperaPuesto = 0;
+  let esperaPuesto: ReturnType<typeof setTimeout> | undefined;
   comboPuesto.addEventListener("iswc-input", (e) => {
     const texto = String(
       (e as CustomEvent<{ value?: string }>).detail?.value ?? "",

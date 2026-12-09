@@ -6,13 +6,12 @@
  * en las vistas públicas, solo las pestañas `publica` se ven sin sesión. La tabla de rutas públicas de la API está en
  * `api-peon/docs/RUTAS-PUBLICAS.md`.
  */
-import type { Usuario, Vista } from '../consts/schemas/api.schemas.js';
+import type { Usuario, Vista } from '../consts/schemas/api/schemas.js';
 
 const p = (u: Usuario | null, permiso: string) => u?.permisos[permiso] === true;
 const esAdmin = (u: Usuario | null) => u?.rol === 'ADMIN';
 const siempre = () => true;
 const conSesion = (u: Usuario | null) => !!u;
-const sinSesion = (u: Usuario | null) => !u;
 
 export const VISTAS: Vista[] = [
   {

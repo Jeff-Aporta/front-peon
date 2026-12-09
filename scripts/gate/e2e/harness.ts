@@ -22,7 +22,9 @@
  * crea; credenciales fuera del repo (falta = salto con motivo).
  */
 import { localBrowser, Stagehand } from '@browserbasehq/stagehand';
-import { type CredencialesMiniMax, crearGeneradorMiniMax } from './minimax.ts';
+import { crearGeneradorMiniMax } from './minimax.ts';
+import { ArgConsolaSchema } from './schemas.js';
+import type { CredencialesMiniMax, Pagina } from './schemas.js';
 
 /**
  * Navegador del sistema: Stagehand buscaría el Chrome del usuario si no se le da ruta (regla: siempre Edge).
@@ -44,14 +46,6 @@ const rutaEdge = (): string | undefined => {
   return RUTAS_EDGE.find((r) => { try { return Deno.statSync(r).isFile; } catch { return false; } });
 };
 
-type Pagina = {
-  goto(url: string, o?: { waitUntil?: string }): Promise<unknown>;
-  evaluate<T, A>(fn: (a: A) => T, arg: A): Promise<T>;
-  on(evento: string, fn: (m: { type(): string; text(): string }) => void): void;
-  /** Cambia el tamaño de la ventana (pruebas de móvil). */
-  setViewportSize?(ancho: number, alto: number): Promise<unknown>;
-};
-
 /**
  * Abre la ruta (relativa a la raíz de la app) y espera a que el arranque marque `data-app-ready`.
  * `llm`: credenciales de `credencialesMiniMax()` para usar `stagehand.act()`/`extract()` (fuera del gate).
@@ -65,10 +59,16 @@ export async function abrir(ruta = 'index.html', opciones: { llm?: CredencialesM
     browser,
     ...(opciones.llm ? { model: { generate: crearGeneradorMiniMax(opciones.llm) }, domSettleTimeoutMs: 600 } : {}),
   } as Parameters<typeof Stagehand.create>[0]);
-  const [page] = (await browser.context.pages()) as unknown as Pagina[];
+  const [page] = await browser.context.pages();
   if (!page) throw new Error('harness: el navegador no abrió página');
   const errores: string[] = [];
-  page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
+  // Stagehand entrega el evento CDP de la consola (`Runtime.consoleAPICalled`): el tipo va en `params.type` y el
+  // texto en los `args` (cada uno con su `value` o su `description`). Antes se leía `m.type()`/`m.text()`, que ese
+  // evento no tiene: los errores de consola se perdían y las pruebas «sin errores de consola» pasaban en vacío.
+  void page.on('console', (evento) => {
+    if (evento.params['type'] !== 'error') return;
+    errores.push(textoConsola(evento.params['args']));
+  });
   await page.goto(new URL(ruta, base).href, { waitUntil: 'load' });
   // La app marca `data-app-ready` al terminar el arranque (o a los 6 s por su watchdog).
   await esperar(page, () => document.documentElement.hasAttribute('data-app-ready'), 15_000);
@@ -81,6 +81,19 @@ export async function abrir(ruta = 'index.html', opciones: { llm?: CredencialesM
       await browser.close().catch(() => {});
     },
   };
+}
+
+/** El texto de un error de consola: los argumentos del evento CDP, uno por línea. */
+function textoConsola(args: unknown): string {
+  const lista = Array.isArray(args) ? args : [];
+  const partes: string[] = [];
+  for (const bruto of lista) {
+    const arg = ArgConsolaSchema.safeParse(bruto);
+    if (!arg.success) continue;
+    if (arg.data.value !== undefined) partes.push(String(arg.data.value));
+    else if (arg.data.description) partes.push(arg.data.description);
+  }
+  return partes.join(' ') || 'error de consola';
 }
 
 /** Sondea `cond` en la página hasta que sea verdadera (timeout en ms). */
@@ -104,10 +117,10 @@ export function enSombra(page: Pagina, ruta: string[], que: 'text' | 'existe' | 
     for (const sel of ruta) {
       nodo = raiz.querySelector(sel);
       if (!nodo) return que === 'existe' ? false : null;
-      raiz = (nodo as Element & { shadowRoot: ShadowRoot | null }).shadowRoot ?? nodo;
+      raiz = nodo.shadowRoot ?? nodo;
     }
     if (que === 'click') {
-      (nodo as HTMLElement).click();
+      if (nodo instanceof HTMLElement) nodo.click();
       return true;
     }
     return que === 'text' ? (nodo?.textContent ?? '').trim() : true;

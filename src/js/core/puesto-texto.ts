@@ -8,7 +8,8 @@
  * lo procesa y lo lleva al VPS. La pantalla de registro ya NO tiene esta captura: la asistencia por IA vive
  * únicamente en el asistente.
  */
-import type { PuestoManual } from "../consts/schemas/api.schemas.js";
+import type { PuestoManual } from "../consts/schemas/api/schemas.js";
+import type { Reconocer } from "./schemas.js";
 
 export type { PuestoManual };
 
@@ -172,10 +173,6 @@ export async function textoDeImagen(archivo: File): Promise<string> {
   const r = await reconocer(archivo, "spa");
   return r.data.text;
 }
-type Reconocer = (
-  img: File,
-  idioma: string,
-) => Promise<{ data: { text: string } }>;
 
 /** El texto tal cual (para la foto o el dictado) y los campos que se entendieron de él. */
 export function leerPuesto(texto: string): {

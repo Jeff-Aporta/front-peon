@@ -13,8 +13,8 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, avisar, html } from '../../base/componente.js';
-import type { PeonNoticiaProps } from '../../consts/schemas/componentes.schemas.js';
-import type { Noticia, NoticiaFila } from '../../consts/schemas/api.schemas.js';
+import type { PeonNoticiaProps } from '../../consts/schemas/componentes/schemas.js';
+import type { Noticia, NoticiaFila } from '../../consts/schemas/api/schemas.js';
 import { api, puede } from '../../core/api.js';
 import { tiempoNoticia } from '../../core/noticias.js';
 import { bloqueSocial } from '../../core/social.js';
@@ -22,9 +22,6 @@ import { CATEGORIAS_NOTICIA, fecha } from '../../core/catalogos.js';
 import { pintarMd } from '../../core/md.js';
 import { abrirChat, textoError, valor } from '../../core/ui.js';
 
-
-const BLOQUES = 'p, li, h1, h2, h3, h4, blockquote, tr, iswc-callout, figure';
-const PRESION_MS = 550;
 
 /** Compartir con el menú del sistema (celular) o copiar el enlace (escritorio). */
 async function compartir(n: Noticia): Promise<void> {
@@ -80,7 +77,7 @@ class PeonNoticia extends Componente<PeonNoticiaProps> {
       id = lista[0]?.id ?? 0;
     }
     if (!id) return null;
-    return await api<Noticia>('GET', `noticias/${id}`);
+    return api<Noticia>('GET', `noticias/${id}`);
   }
 
   async #guardar(cambios: Partial<Noticia>, boton?: HTMLElement): Promise<void> {

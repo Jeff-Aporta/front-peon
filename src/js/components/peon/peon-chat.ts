@@ -20,8 +20,8 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, avisar, html } from '../../base/componente.js';
-import type { PeonChatProps } from '../../consts/schemas/componentes.schemas.js';
-import type { ContextoChat, Noticia } from '../../consts/schemas/api.schemas.js';
+import type { PeonChatProps } from '../../consts/schemas/componentes/schemas.js';
+import type { ContextoChat, Noticia } from '../../consts/schemas/api/schemas.js';
 import { api, baseApi, escuchar, puede, sesion } from '../../core/api.js';
 import { HERRAMIENTAS_CHAT, fecha } from '../../core/catalogos.js';
 import { pintarMd, tituloDe } from '../../core/md.js';
@@ -29,12 +29,8 @@ import { URL_REGISTRADURIA } from '../../core/config.js';
 import { leerPuesto, textoDeImagen } from '../../core/puesto-texto.js';
 import { abrirNoticia, textoError } from '../../core/ui.js';
 import { Dictado, escucharVoz } from '../../core/voz.js';
+import type { Adjunto, Grabadora, Hilo, Linea, Pendiente, Widget } from './schemas.js';
 
-type Adjunto = { id: string; nombre: string; tipo: string; tamano: number };
-/** Widget de grilling del asistente (DISENO-ASISTENTE §4). */
-type Widget = { tipo: 'opciones'; pregunta: string; opciones: string[]; multiple?: boolean } | { tipo: 'texto'; pregunta: string; placeholder?: string } | { tipo: 'feedback'; pregunta: string };
-type Linea = { id: number; autor: 'usuario' | 'vps'; texto: string; creado: string; hilo?: string; widget?: Widget | null; adjuntos?: Adjunto[] };
-type Hilo = { id: number; clave: string; titulo: string; ultimo: string | null; mensajes: number; actualizado: string };
 
 /** Hilo de un contexto: noticia → «noticia:<id>», pantalla → «pagina:<slug>», sin contexto → «general». */
 export function hiloDe(c: ContextoChat | null): { clave: string; titulo: string } {
@@ -42,8 +38,6 @@ export function hiloDe(c: ContextoChat | null): { clave: string; titulo: string 
   if (c?.pantalla) return { clave: `pagina:${c.pantalla.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`, titulo: c.pantalla };
   return { clave: 'general', titulo: 'Asistente' };
 }
-type Pendiente = { nombre: string; tipo: string; tamano: number; datos: string; voz?: boolean };
-type Grabadora = HTMLElement & { start(): Promise<void>; stop(): void };
 
 const MAX_ADJUNTOS = 4;
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -65,7 +59,7 @@ function aDataUrl(b: Blob): Promise<string> {
 async function blobAdjunto(a: Adjunto): Promise<Blob> {
   const r = await fetch(`${baseApi()}/chat/adjuntos/${a.id}`, { headers: { authorization: `Bearer ${sesion.token ?? ''}` } });
   if (!r.ok) throw new Error('No se pudo abrir el archivo');
-  return await r.blob();
+  return r.blob();
 }
 
 async function descargar(a: Adjunto): Promise<void> {
@@ -202,7 +196,7 @@ class PeonChat extends Componente<PeonChatProps> {
     buscar.type = 'search';
     buscar.placeholder = 'Buscar en este chat';
     buscar.hidden = true;
-    let espera = 0;
+    let espera: ReturnType<typeof setTimeout> | undefined;
     buscar.addEventListener('input', () => {
       clearTimeout(espera);
       espera = setTimeout(() => {
@@ -212,13 +206,32 @@ class PeonChat extends Componente<PeonChatProps> {
     });
     return html`
       <div class="cabeza-chat">
-        ${props.compacto ? null : html`<button type="button" class="ic" title="Mis chats" aria-label="Mis chats" onclick=${() => { panel.hidden = !panel.hidden; if (!panel.hidden) void this.#abrirHilos(panel); }}><iswc-icon icon="mdi:forum-outline"></iswc-icon></button>`}
+        ${props.compacto ? null : html`<button type="button" class="ic" title="Mis chats" aria-label="Mis chats" onclick=${() => this.#alternarPanel(panel)}><iswc-icon icon="mdi:forum-outline"></iswc-icon></button>`}
         <strong class="titulo-hilo" title=${this.#hilo.clave}>${this.#hilo.titulo}</strong>
-        <button type="button" class="ic" title="Buscar en este chat" aria-label="Buscar en este chat" onclick=${() => { buscar.hidden = !buscar.hidden; if (buscar.hidden && this.#busqueda) { buscar.value = ''; this.#busqueda = ''; void this.#cargar(); } else buscar.focus(); }}><iswc-icon icon="mdi:magnify"></iswc-icon></button>
+        <button type="button" class="ic" title="Buscar en este chat" aria-label="Buscar en este chat" onclick=${() => this.#alternarBusqueda(buscar)}><iswc-icon icon="mdi:magnify"></iswc-icon></button>
         ${props.hilo || this.props.contexto ? html`<button type="button" class="ic" title="Chat general" aria-label="Ir al chat general" onclick=${() => this.props = { hilo: 'general', hiloTitulo: 'Asistente', contexto: null }}><iswc-icon icon="mdi:home-outline"></iswc-icon></button>` : null}
       </div>
       ${buscar}
       ${panel}`;
+  }
+
+  /** Abre o cierra el cajón de hilos. */
+  #alternarPanel(panel: HTMLElement): void {
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) void this.#abrirHilos(panel);
+  }
+
+  /** Abre o cierra el buscador (y, al cerrarlo, limpia lo escrito). */
+  #alternarBusqueda(buscar: HTMLInputElement): void {
+    buscar.hidden = !buscar.hidden;
+    if (!buscar.hidden) {
+      buscar.focus();
+      return;
+    }
+    if (!this.#busqueda) return;
+    buscar.value = '';
+    this.#busqueda = '';
+    void this.#cargar();
   }
 
   #widget(w: Widget): DocumentFragment {

@@ -8,6 +8,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { definirPruebas } from '../../src/vendor/iswc-base/tools/pruebas.ts';
+import { ManifiestoSchema } from './schemas.js';
+import type { Manifiesto } from './schemas.js';
 
 const RAIZ = Deno.cwd();
 const leer = (rel: string) => readFileSync(join(RAIZ, rel), 'utf8');
@@ -16,11 +18,13 @@ const leer = (rel: string) => readFileSync(join(RAIZ, rel), 'utf8');
 const api = (): string => (Deno.env.get('API_BASE') ?? 'http://127.0.0.1:8098/api').replace(/\/+$/, '');
 
 /** El manifiesto del API (o `null` si no está a mano). */
-async function manifiesto(): Promise<{ version: string; modulos: { nombre: string; tipos?: string }[] } | null> {
+async function manifiesto(): Promise<Manifiesto | null> {
   try {
     const r = await fetch(`${api()}/public-controllers`);
     if (!r.ok) return null;
-    return await r.json();
+    const crudo: unknown = await r.json();
+    const datos = ManifiestoSchema.safeParse(crudo);
+    return datos.success ? datos.data : null;
   } catch {
     return null;
   }
@@ -30,7 +34,7 @@ export default definirPruebas([
   {
     nombre: 'controllers: el front carga los módulos que sirve el API (no lleva un cliente de DER propio)',
     categoria: 'what',
-    async correr({ expect }) {
+    correr({ expect }) {
       const fuente = leer('src/js/core/controllers.ts');
       const cargaElManifiesto = fuente.includes('public-controllers');
       const sinClientePropio = !/createClient|ClientController/.test(fuente);

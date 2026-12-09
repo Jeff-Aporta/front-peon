@@ -6,7 +6,7 @@
  * Los estilos van en `src/styles/_noticia-tarjeta.scss` (cada componente lo incluye en su sombra).
  */
 import { html } from '../base/componente.js';
-import type { NoticiaFila } from '../consts/schemas/api.schemas.js';
+import type { NoticiaFila } from '../consts/schemas/api/schemas.js';
 import { abrirNoticia } from './ui.js';
 
 /** «ahora», «hace 5 minutos», «hace 2 horas», «hace 3 días»; con más de una semana, la fecha («12 de nov. de 2026»). */

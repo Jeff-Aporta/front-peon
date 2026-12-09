@@ -5,10 +5,11 @@
  * La pestaña activa queda en la URL (`url-key` = id de la vista) para recargar sin perderla.
  */
 import { html } from '../base/componente.js';
+import type { Fabrica } from './schemas.js';
+
 import { usuarioActivo } from './api.js';
 import { vista } from './catalogos.js';
 
-export type Fabrica = (pestana: string) => Node;
 
 export function grupoPestanas(idVista: string, activa: string, fabricar: Fabrica, visibles?: (id: string) => boolean): DocumentFragment {
   const v = vista(idVista);

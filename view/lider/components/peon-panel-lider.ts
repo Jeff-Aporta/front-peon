@@ -7,17 +7,13 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, avisar, html } from '../../../src/js/base/componente.js';
-import type { VistaProps } from '../../../src/js/consts/schemas/componentes.schemas.js';
+import type { VistaProps } from '../../../src/js/consts/schemas/componentes/schemas.js';
 import { api, escuchar } from '../../../src/js/core/api.js';
 import { ROLES, fecha } from '../../../src/js/core/catalogos.js';
 import { grupoPestanas } from '../../../src/js/core/pestanas.js';
 import { abrirFicha, estadoPuesto, textoError } from '../../../src/js/core/ui.js';
+import type { Equipo } from './schemas.js';
 
-type Equipo = {
-  miembros: { ref: string; nombre: string; rol: string; activo: boolean; registros: number; hoy: number; ultimoIngreso: string | null }[];
-  recientes: { ref: string; nombre: string; puesto: string | null; estado: string; por: string; creado: string }[];
-  conectados: number;
-};
 
 class PeonPanelLider extends Componente<VistaProps> {
   static tag = 'peon-panel-lider';

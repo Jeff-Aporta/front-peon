@@ -2,7 +2,7 @@
 /** ui.ts — utilidades de vista compartidas (sin estilos ni dominio). */
 import { html } from '../base/componente.js';
 import { ESTADOS } from './catalogos.js';
-import type { ContextoChat, ResultadoPuesto } from '../consts/schemas/api.schemas.js';
+import type { ContextoChat, ResultadoPuesto } from '../consts/schemas/api/schemas.js';
 
 /** Valor de un campo del kit (`iswc-input`, `iswc-select`, `iswc-masked-input`…) por `data-campo`. */
 export function valor(raiz: ParentNode | null | undefined, campo: string): string {

@@ -13,8 +13,8 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, avisar, html } from '../../base/componente.js';
-import type { PeonCampanaProps } from '../../consts/schemas/componentes.schemas.js';
-import type { Bandeja, Notificacion } from '../../consts/schemas/api.schemas.js';
+import type { PeonCampanaProps } from '../../consts/schemas/componentes/schemas.js';
+import type { Bandeja, Notificacion } from '../../consts/schemas/api/schemas.js';
 import { api, sesion } from '../../core/api.js';
 import { haceCuanto, iniciales } from '../../core/catalogos.js';
 import { avisarNuevas, escucharIrDesdePush, pedirPermisoAvisos, permisoAvisos, suscribirPush, tituloConContador } from '../../core/avisos-navegador.js';

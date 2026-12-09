@@ -11,17 +11,17 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, html } from '../../../src/js/base/componente.js';
-import type { VistaProps } from '../../../src/js/consts/schemas/componentes.schemas.js';
-import type { NoticiaFila, PersonaFila } from '../../../src/js/consts/schemas/api.schemas.js';
-import { api, puede, sesion, usuarioActivo } from '../../../src/js/core/api.js';
+import type { VistaProps } from '../../../src/js/consts/schemas/componentes/schemas.js';
+import type { NoticiaFila, PersonaFila } from '../../../src/js/consts/schemas/api/schemas.js';
+import { api, sesion, usuarioActivo } from '../../../src/js/core/api.js';
 import { fecha } from '../../../src/js/core/catalogos.js';
 import { CAMPANA } from '../../../src/js/core/config.js';
 import { tarjetaNoticia } from '../../../src/js/core/noticias.js';
 import { paginaEditable } from '../../../src/js/core/pagina.js';
 import { texto } from '../../../src/js/core/textos.js';
 import { abrirFicha, estadoPuesto, ir, textoError } from '../../../src/js/core/ui.js';
+import type { Resumen } from './schemas.js';
 
-type Resumen = { misRegistros: number; misRegistrosHoy: number; misPendientes: number; visibles: number; pendientes: number; verificados: number; avisos: { tipo: string; texto: string; ir?: string }[] };
 
 class PeonInicio extends Componente<VistaProps> {
   static tag = 'peon-inicio';

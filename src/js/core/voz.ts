@@ -1,10 +1,10 @@
+import type { Reconocimiento } from './schemas.js';
 // @contexto HANDOFF.md §2b punto 5 · core/puesto-manual.ts (dictado)
 /**
  * voz.ts — reconocimiento de voz del navegador (Web Speech API, es-CO), compartido por el dictado del puesto y por
  * las notas de voz del chat. Si el navegador no lo trae (`Dictado` = undefined), quien lo usa lo avisa o lo oculta.
  * Las notas de voz se graban con `<iswc-media-recorder source="mic">` del kit; esto solo transcribe.
  */
-export type Reconocimiento = { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void; onresult: ((e: { resultIndex?: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal?: boolean }> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
 
 export const Dictado = (globalThis as { SpeechRecognition?: new () => Reconocimiento; webkitSpeechRecognition?: new () => Reconocimiento }).SpeechRecognition ??
   (globalThis as { webkitSpeechRecognition?: new () => Reconocimiento }).webkitSpeechRecognition;

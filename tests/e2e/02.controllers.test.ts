@@ -32,8 +32,7 @@ async function apiAmano(): Promise<boolean> {
 async function captura(nombre: string): Promise<void> {
   const dir = join(Deno.cwd(), 'tests', 'e2e', '.artifacts');
   mkdirSync(dir, { recursive: true });
-  const page = s.page as unknown as { screenshot?: (o: { path: string; fullPage?: boolean }) => Promise<unknown> };
-  await page.screenshot?.({ path: join(dir, `${nombre}.png`), fullPage: true });
+  await s.page.screenshot({ path: join(dir, `${nombre}.png`), fullPage: true });
 }
 
 /** Arranca la app contra el API que se está probando (el elegido, sin probar los demás). */
@@ -51,8 +50,8 @@ async function arrancar(): Promise<void> {
 }
 
 /** Las peticiones que hizo la página (los recursos cargados). */
-async function recursos(): Promise<string[]> {
-  return await s.page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name), null);
+function recursos(): Promise<string[]> {
+  return s.page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name), null);
 }
 
 export default definirPruebas([

@@ -9,14 +9,13 @@
  * Estilos en `src/styles/_social.scss`.
  */
 import { avisar, html } from '../base/componente.js';
+import type { Comentario, PaginaComentarios, ResumenReacciones } from './schemas.js';
+
 import { api, puede, sesion, usuarioActivo } from './api.js';
 import { ROLES } from './catalogos.js';
 import { tiempoNoticia } from './noticias.js';
 import { textoError } from './ui.js';
 
-type Resumen = { total: number; porReaccion: Record<string, number>; mia: string | null };
-type Comentario = { indice: string; texto: string; creado: string | null; editado: boolean; autor: { ref: string | null; nombre: string; rol: string }; mio: boolean; respuestas: number; reacciones: Resumen };
-type PaginaC = { total: number; page: number; hayMas: boolean; comentarios: Comentario[] };
 
 export const REACCIONES: { e: string; t: string }[] = [
   { e: '👍', t: 'Me gusta' },
@@ -31,12 +30,12 @@ const nombreDe = (e: string | null) => REACCIONES.find((r) => r.e === e)?.t ?? '
 const iniciales = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('');
 
 /** Los emojis más usados (hasta 3) para el resumen, como en las redes sociales. */
-function top(r: Resumen): string[] {
+function top(r: ResumenReacciones): string[] {
   return Object.entries(r.porReaccion).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([e]) => e);
 }
 
 /** Modal de votantes: pestañas por reacción y lista paginada de quién reaccionó. */
-function abrirVotantes(espacio: string, ref: string, r: Resumen): void {
+function abrirVotantes(espacio: string, ref: string, r: ResumenReacciones): void {
   if (!usuarioActivo()) return avisar('Entra para ver quién reaccionó', 'warning');
   const dialogo = document.createElement('iswc-dialog') as HTMLElement & { open?: boolean };
   dialogo.setAttribute('label', 'Reacciones');
@@ -92,7 +91,7 @@ function selector(alElegir: (e: string) => void): HTMLElement {
 }
 
 /** Botón «Me gusta» con selector: toque = 👍 o quitar; mantener/pasar el puntero = elegir reacción. */
-function botonReaccion(espacio: string, ref: string, r: Resumen, alCambiar: (r: Resumen) => void, compacto = false): HTMLElement {
+function botonReaccion(espacio: string, ref: string, r: ResumenReacciones, alCambiar: (r: ResumenReacciones) => void, compacto = false): HTMLElement {
   const caja = document.createElement('span');
   caja.className = 'reaccionar';
   const b = document.createElement('button');
@@ -106,7 +105,7 @@ function botonReaccion(espacio: string, ref: string, r: Resumen, alCambiar: (r: 
   const enviar = async (reaccion: string | null) => {
     if (!usuarioActivo()) return avisar('Entra para reaccionar', 'warning');
     try {
-      r = await api<Resumen>('POST', 'reacciones', { espacio, ref, reaccion });
+      r = await api<ResumenReacciones>('POST', 'reacciones', { espacio, ref, reaccion });
       pintar();
       alCambiar(r);
     } catch (e) {
@@ -150,7 +149,7 @@ export function bloqueSocial(espacio: string, ref: string): HTMLElement {
   masRaices.type = 'button';
   masRaices.className = 'ver-mas';
   masRaices.hidden = true;
-  let r: Resumen = { total: 0, porReaccion: {}, mia: null };
+  let r: ResumenReacciones = { total: 0, porReaccion: {}, mia: null };
   let totalComentarios = 0;
   let page = 1;
 
@@ -189,7 +188,7 @@ export function bloqueSocial(espacio: string, ref: string): HTMLElement {
     let mostradas = 0;
     const cargarResp = async () => {
       try {
-        const p = await api<PaginaC>('GET', `comentarios/respuestas?espacio=${espacio}&ref=${encodeURIComponent(ref)}&padre=${c.indice}&page=${respPage}&pageSize=5`);
+        const p = await api<PaginaComentarios>('GET', `comentarios/respuestas?espacio=${espacio}&ref=${encodeURIComponent(ref)}&padre=${c.indice}&page=${respPage}&pageSize=5`);
         hijos.append(...p.comentarios.map((h) => filaComentario(h, nivel + 1)));
         mostradas += p.comentarios.length;
         respPage++;
@@ -266,7 +265,7 @@ export function bloqueSocial(espacio: string, ref: string): HTMLElement {
 
   const cargarRaices = async () => {
     try {
-      const p = await api<PaginaC>('GET', `comentarios?espacio=${espacio}&ref=${encodeURIComponent(ref)}&page=${page}&pageSize=10`);
+      const p = await api<PaginaComentarios>('GET', `comentarios?espacio=${espacio}&ref=${encodeURIComponent(ref)}&page=${page}&pageSize=10`);
       totalComentarios = p.total;
       lista.append(...p.comentarios.map((c) => filaComentario(c, 0)));
       masRaices.hidden = !p.hayMas;
@@ -295,7 +294,7 @@ export function bloqueSocial(espacio: string, ref: string): HTMLElement {
     html`<button type="button" class="accion" onclick=${() => (caja.querySelector('.redactor input') as HTMLInputElement | null)?.focus()}><iswc-icon icon="mdi:comment-outline"></iswc-icon>Comentar</button>`,
   );
   caja.append(...[resumen, acciones, principal, lista, masRaices].filter((n): n is HTMLElement => !!n));
-  void api<Record<string, Resumen>>('GET', `reacciones?espacio=${espacio}&refs=${encodeURIComponent(ref)}`).then((res) => {
+  void api<Record<string, ResumenReacciones>>('GET', `reacciones?espacio=${espacio}&refs=${encodeURIComponent(ref)}`).then((res) => {
     r = res[ref] ?? r;
     montarAcciones();
     pintarResumen();

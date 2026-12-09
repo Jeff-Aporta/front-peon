@@ -35,7 +35,7 @@ sueltos con `@prop`) o `IswcElement` (estático).
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, html } from '../../../src/js/base/componente.js';
-import type { PeonXProps } from '../../../src/js/consts/schemas/componentes.schemas.js';
+import type { PeonXProps } from '../../../src/js/consts/schemas/componentes/schemas.js';
 
 class PeonX extends Componente<PeonXProps> {
   static override tag = 'peon-x';
@@ -76,7 +76,7 @@ define(PeonX);
 
 ## 4. Props con Zod
 
-1. Schema en `src/js/consts/schemas/componentes.schemas.ts`: `export const PeonXPropsSchema = z.object({...})` y su `type … = z.infer<…>`.
+1. Schema en `src/js/consts/schemas/componentes/schemas.ts`: `export const PeonXPropsSchema = z.object({...})` y su `type … = z.infer<…>`.
 2. Registro en `src/js/base/props-registro.ts`: `registrarClaves('peon-x', PeonXPropsSchema)`.
 3. Datos de fuera (API, URL, almacenamiento): `safeParse`, nunca `as`.
 

@@ -9,6 +9,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
+import { BloqueSchema, GeneradorParamsSchema, RespuestaMiniMaxSchema } from './schemas.js';
+import type { CredencialesMiniMax } from './schemas.js';
 
 export const DevTokenSchema = z.object({
   minimax: z.object({
@@ -17,8 +19,6 @@ export const DevTokenSchema = z.object({
     baseUrl: z.string().url().default('https://api.minimax.io/v1'),
   }),
 }).passthrough();
-export type CredencialesMiniMax = z.infer<typeof DevTokenSchema>['minimax'];
-
 /** Credenciales de `dev-token.json`, o `null` si no hay (la prueba se salta con motivo). */
 export function credencialesMiniMax(raiz = Deno.cwd()): CredencialesMiniMax | null {
   const ruta = join(raiz, 'dev-token.json');
@@ -44,7 +44,10 @@ function normalizarJson(texto: string): unknown {
     let fin = -1;
     for (let i = ini; i < t.length; i++) {
       if (t[i] === abre) prof++;
-      else if (t[i] === cierra && --prof === 0) { fin = i + 1; break; }
+      else if (t[i] === cierra && --prof === 0) {
+        fin = i + 1;
+        break;
+      }
     }
     if (fin < 0) throw new Error(`JSON incompleto de MiniMax: ${texto.slice(0, 200)}`);
     t = t.slice(ini, fin);
@@ -52,33 +55,41 @@ function normalizarJson(texto: string): unknown {
   return JSON.parse(t);
 }
 
-type Bloque = { type?: string; text?: string; mimeType?: string; data?: string; content?: unknown[]; input?: unknown };
 function aPartes(bloques: unknown): Array<Record<string, unknown>> {
-  return (Array.isArray(bloques) ? bloques : [bloques]).flatMap((b: Bloque | string): Array<Record<string, unknown>> => {
-    if (typeof b === 'string') return [{ type: 'text', text: b }];
-    if (!b || typeof b !== 'object') return [];
-    if (b.type === 'text') return [{ type: 'text', text: b.text }];
-    if (b.type === 'image') return [{ type: 'image_url', image_url: { url: `data:${b.mimeType};base64,${b.data}` } }];
-    return [{ type: 'text', text: `[${b.type}] ${JSON.stringify(b.input ?? b.content ?? b)}` }];
-  });
+  const lista: unknown[] = Array.isArray(bloques) ? bloques : [bloques];
+  const partes: Array<Record<string, unknown>> = [];
+  for (const b of lista) {
+    if (typeof b === 'string') {
+      partes.push({ type: 'text', text: b });
+      continue;
+    }
+    if (!b || typeof b !== 'object') continue;
+    const r = BloqueSchema.safeParse(b);
+    if (!r.success) continue;
+    const bloque = r.data;
+    if (bloque.type === 'text') partes.push({ type: 'text', text: bloque.text });
+    else if (bloque.type === 'image') partes.push({ type: 'image_url', image_url: { url: `data:${bloque.mimeType};base64,${bloque.data}` } });
+    else partes.push({ type: 'text', text: `[${bloque.type}] ${JSON.stringify(bloque.input ?? bloque.content ?? bloque)}` });
+  }
+  return partes;
 }
 
 /** Generador para `Stagehand.create({ browser, model: { generate } })`. */
 export function crearGeneradorMiniMax(c: CredencialesMiniMax) {
   const endpoint = `${c.baseUrl.replace(/\/+$/, '')}/chat/completions`;
-  // deno-lint-ignore no-explicit-any
-  return async function generar(params: any) {
-    const esquema = params?.responseFormat?.schema ? JSON.stringify(params.responseFormat.schema) : '';
+  return async function generar(params: unknown) {
+    const p = GeneradorParamsSchema.parse(params);
+    const esquema = p.responseFormat?.schema ? JSON.stringify(p.responseFormat.schema) : '';
     const avisoJson = '\n\nDevuelve UN SOLO objeto JSON válido que cumpla EXACTAMENTE el esquema, sin markdown ni texto extra.'
       + (esquema ? ` Esquema:\n${esquema}` : '');
     const mensajes: Array<Record<string, unknown>> = [];
-    if (params.systemPrompt) mensajes.push({ role: 'system', content: params.systemPrompt + avisoJson });
-    for (const m of params.messages ?? []) {
+    if (p.systemPrompt) mensajes.push({ role: 'system', content: p.systemPrompt + avisoJson });
+    for (const m of p.messages ?? []) {
       const partes = aPartes(m.content);
       mensajes.push({ role: m.role === 'assistant' ? 'assistant' : 'user', content: partes.length === 1 && partes[0]!.type === 'text' ? partes[0]!.text : partes });
     }
     if (!mensajes.length) mensajes.push({ role: 'user', content: 'Responde según el esquema pedido.' });
-    const cuerpo = { model: c.model, thinking: { type: 'disabled' }, temperature: params.temperature ?? 0.1, max_completion_tokens: 4096, messages: mensajes, response_format: { type: 'json_object' } };
+    const cuerpo = { model: c.model, thinking: { type: 'disabled' }, temperature: p.temperature ?? 0.1, max_completion_tokens: 4096, messages: mensajes, response_format: { type: 'json_object' } };
     let ultimo: Error | null = null;
     for (let intento = 1; intento <= 3; intento++) {
       const res = await fetch(endpoint, {
@@ -87,10 +98,14 @@ export function crearGeneradorMiniMax(c: CredencialesMiniMax) {
         body: JSON.stringify(cuerpo),
         signal: AbortSignal.timeout(120_000),
       });
-      const d = await res.json().catch(() => ({}));
+      const crudo: unknown = await res.json().catch(() => ({}));
+      const d = RespuestaMiniMaxSchema.parse(crudo);
       if (!res.ok) {
         ultimo = new Error(`MiniMax ${res.status}: ${d?.base_resp?.status_msg ?? d?.error?.message ?? ''}`);
-        if (res.status === 429 || res.status >= 500) { await esperarMs(2000 * intento); continue; }
+        if (res.status === 429 || res.status >= 500) {
+          await esperarMs(2000 * intento);
+          continue;
+        }
         throw ultimo;
       }
       const content = String(d?.choices?.[0]?.message?.content ?? '');

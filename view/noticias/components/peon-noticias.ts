@@ -14,10 +14,10 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, avisar, html } from '../../../src/js/base/componente.js';
-import type { VistaProps } from '../../../src/js/consts/schemas/componentes.schemas.js';
-import type { NoticiaFila } from '../../../src/js/consts/schemas/api.schemas.js';
-import { api, puede, sesion, usuarioActivo } from '../../../src/js/core/api.js';
-import { CATEGORIAS_NOTICIA, fecha } from '../../../src/js/core/catalogos.js';
+import type { VistaProps } from '../../../src/js/consts/schemas/componentes/schemas.js';
+import type { NoticiaFila } from '../../../src/js/consts/schemas/api/schemas.js';
+import { api, puede, sesion } from '../../../src/js/core/api.js';
+
 import { CAMPANA } from '../../../src/js/core/config.js';
 import { portadaNoticias } from '../../../src/js/core/noticias.js';
 import { creadorPiezas } from '../../../src/js/core/piezas-redes.js';
@@ -125,7 +125,7 @@ class PeonNoticias extends Componente<VistaProps> {
         try {
           const archivo = await archivoPieza(f);
           const nav = navigator as Navigator & { canShare?(d: { files: File[] }): boolean };
-          if (compartir && nav.canShare?.({ files: [archivo] })) return await navigator.share({ files: [archivo], title: CAMPANA.candidato, text: CAMPANA.lema });
+          if (compartir && nav.canShare?.({ files: [archivo] })) return navigator.share({ files: [archivo], title: CAMPANA.candidato, text: CAMPANA.lema });
           const url = URL.createObjectURL(archivo);
           const a = document.createElement('a');
           a.href = url;

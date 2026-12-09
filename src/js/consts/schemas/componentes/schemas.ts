@@ -5,8 +5,8 @@
  * Regla: los tipos salen de `z.infer<>`; no hay `type`/`interface` sueltos fuera de `*.schemas.ts`.
  * Datos que vienen de fuera (API, URL, almacenamiento) se PARSEAN con su schema (`safeParse`).
  */
-import { z } from '../../base/zod.js';
-import { ContextoChatSchema } from './api.schemas.js';
+import { z } from '../../../base/zod.js';
+import { ContextoChatSchema } from '../api/schemas.js';
 
 /** `<peon-app>`: el shell. `activo` = vista visible; `colapsado` = panel solo con iconos. */
 export const PeonAppPropsSchema = z.object({

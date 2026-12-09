@@ -5,7 +5,7 @@
  * (`@iswc/component-schemas`, pineado en deno.json; los guardianes validan contra ella); aquí va lo
  * que la galería usa en runtime, con `.passthrough()` para no romper campos extra.
  */
-import { z } from '../../base/zod.js';
+import { z } from '../../../base/zod.js';
 
 /** `attr:x` escribe el atributo · `prop:x` la propiedad JS · `props:x` mezcla `{ x }` en `.props`. */
 export const ControlDemoSchema = z.object({

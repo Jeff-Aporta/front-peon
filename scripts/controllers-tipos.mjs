@@ -14,7 +14,7 @@
  * genera el servidor). La prueba `tests/gobernanza/controllers-tipos.test.ts` avisa si quedan viejos.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import process from 'node:process';
 
 const RAIZ = join(import.meta.dirname, '..');

@@ -13,7 +13,7 @@
 import { KIT_TAGS, tagsArranque } from '../../../src/js/kit-tags.js';
 import {
   type ConProps, type ControlDemo, type DefinicionDemo, DefinicionDemoSchema, type LoaderGaleria, ManifestDemoSchema,
-} from '../../../src/js/consts/schemas/demo.schemas.js';
+} from '../../../src/js/consts/schemas/demo/schemas.js';
 
 const L = (globalThis as { iswcLoader?: LoaderGaleria }).iswcLoader;
 if (!L) throw new Error('galería: falta iswcLoader');

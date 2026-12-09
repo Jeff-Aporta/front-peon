@@ -10,7 +10,7 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, avisar, html } from '../../base/componente.js';
-import type { PeonAccesoProps } from '../../consts/schemas/componentes.schemas.js';
+import type { PeonAccesoProps } from '../../consts/schemas/componentes/schemas.js';
 import { cambiarClave, entrar, salir, sesion } from '../../core/api.js';
 import { textoError, valor } from '../../core/ui.js';
 
