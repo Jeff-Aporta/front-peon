@@ -15,15 +15,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { definirPruebas } from '../../src/vendor/iswc-base/tools/pruebas.ts';
 import { abrir, esperar } from '../../scripts/gate/e2e/harness.ts';
-
-declare global {
-  interface Window {
-    /** Búsqueda profunda (atraviesa shadow roots): la inyecta la prueba para poder esperar por piezas del kit. */
-    __peonDeep?: (sel: string) => Element | null;
-    /** Clic real (al botón interno del componente del kit, que es el que ve la persona). */
-    __peonClic?: (sel: string) => boolean;
-  }
-}
+import './schemas.ts';
 
 const API = (Deno.env.get('API_BASE') ?? 'http://127.0.0.1:8810/api').replace(/\/+$/, '');
 const BASE_PAGINA = Deno.env.get('E2E_BASE_URL') ?? 'http://127.0.0.1:8851/';
@@ -107,8 +99,8 @@ async function entrar(): Promise<void> {
 }
 
 /** El estado del menú de sesión del panel (el que vive en el pie del panel). */
-async function estadoMenu(): Promise<{ logged: boolean; nombre: string; subtitulo: string }> {
-  return await s.page.evaluate(() => {
+function estadoMenu(): Promise<{ logged: boolean; nombre: string; subtitulo: string }> {
+  return s.page.evaluate(() => {
     const menu = document.querySelector('peon-app')?.shadowRoot?.querySelector('iswc-session-menu');
     return {
       logged: !!menu?.hasAttribute('logged'),
@@ -122,13 +114,12 @@ async function estadoMenu(): Promise<{ logged: boolean; nombre: string; subtitul
 async function captura(nombre: string): Promise<void> {
   const dir = join(Deno.cwd(), 'tests', 'e2e', '.artifacts');
   mkdirSync(dir, { recursive: true });
-  const page = s.page as unknown as { screenshot?: (o: { path: string; fullPage?: boolean }) => Promise<unknown> };
-  await page.screenshot?.({ path: join(dir, `${nombre}.png`), fullPage: true });
+  await s.page.screenshot({ path: join(dir, `${nombre}.png`), fullPage: true });
 }
 
 /** Los rótulos del menú lateral (las vistas visibles). */
-async function vistas(): Promise<string[]> {
-  return await s.page.evaluate(() => [...(document.querySelector('peon-app')?.shadowRoot?.querySelectorAll('.nav .item') ?? [])].map((b) => b.textContent!.trim()), null);
+function vistas(): Promise<string[]> {
+  return s.page.evaluate(() => [...(document.querySelector('peon-app')?.shadowRoot?.querySelectorAll('.nav .item') ?? [])].map((b) => b.textContent?.trim() ?? ''), null);
 }
 
 export default definirPruebas([

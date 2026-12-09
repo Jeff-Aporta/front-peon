@@ -34,6 +34,9 @@ export type ArgConsola = z.infer<typeof ArgConsolaSchema>;
 /** El servidor de pruebas: la base donde está la app y cómo se apaga. */
 export type Servidor = { base: string; apagar: () => Promise<void> };
 
+/** El API real de pruebas: la base donde escucha y cómo se apaga. */
+export type ApiReal = { base: string; apagar: () => Promise<void> };
+
 // ── minimax.ts ────────────────────────────────────────────────────────────────
 
 /** Las credenciales de MiniMax (lo que dice `dev-token.json`). */

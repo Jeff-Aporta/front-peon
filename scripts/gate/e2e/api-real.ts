@@ -12,12 +12,12 @@
  * su clave sale de `ADMIN_CLAVE`, que aquí se fija para que sea reproducible.
  */
 
+import type { ApiReal } from './schemas.js';
+
 /** La clave del administrador de pruebas (la misma que se le pasa a la API al sembrar). */
 export const CLAVE_ADMIN = 'e2e-clave-1234';
 /** La cédula del administrador que siembra la API (`api-peon/src/seed.ts`). */
 export const CEDULA_ADMIN = '1094955981';
-
-export type ApiReal = { base: string; apagar: () => Promise<void> };
 
 /** El puerto por defecto de la API de pruebas (8800-8849 = APIs, según la convención del kit). */
 export function puertoApi(): number {
