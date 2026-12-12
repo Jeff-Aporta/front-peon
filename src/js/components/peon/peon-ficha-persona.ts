@@ -3,7 +3,7 @@
  * <peon-ficha-persona> — ficha en un cajón derecho (`iswc-drawer` end; los detalles van en cajones, no en paneles), por `ref` opaco (la cédula nunca va en la URL).
  * Pestañas: Datos (editar) · Votación (puesto, mesa, ubicación, re-verificar) · Bitácora (quién hizo qué y cuándo).
  * Lo que el backend recortó (contacto, cédula completa) se muestra como «oculto»: la vista no inventa nada.
- * Eliminar pide confirmación (`iswc-confirm-delete`); la API archiva (nada se borra) y lo deja en la bitácora.
+ * Eliminar pide confirmación (`iswc-confirm-modal`); la API archiva (nada se borra) y lo deja en la bitácora.
  */
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
@@ -29,7 +29,7 @@ const ACCIONES: Record<string, string> = {
 class PeonFichaPersona extends Componente<PeonFichaPersonaProps> {
   static tag = 'peon-ficha-persona';
   static css = css;
-  static deps = ['iswc-drawer', 'iswc-tab-group', 'iswc-input', 'iswc-textarea', 'iswc-button', 'iswc-callout', 'iswc-confirm-delete', 'iswc-empty-state', 'iswc-tag', 'iswc-spinner', 'iswc-combobox', 'iswc-option'];
+  static deps = ['iswc-drawer', 'iswc-tab-group', 'iswc-input', 'iswc-textarea', 'iswc-button', 'iswc-callout', 'iswc-confirm-modal', 'iswc-empty-state', 'iswc-tag', 'iswc-spinner', 'iswc-combobox', 'iswc-option'];
 
   #persona: PersonaFila | null = null;
   #cargando = '';
@@ -105,14 +105,15 @@ class PeonFichaPersona extends Componente<PeonFichaPersonaProps> {
             <iswc-button variant="outlined" color="danger" data-eliminar onclick=${() => this.#confirmarEliminar(caja)}><iswc-icon slot="start" icon="mdi:delete-outline"></iswc-icon>Eliminar</iswc-button>
           </div>`
         : null}
-      <iswc-confirm-delete data-confirmar entity="registro" heading="Eliminar registro" message=${`Se eliminará el registro de ${p.nombres} ${p.apellidos}. Queda archivado en la bitácora.`} confirm-value="ELIMINAR" confirm-label="Escribe ELIMINAR para confirmar" delete-label="Eliminar" cancel-label="Cancelar" oniswc-confirm-delete=${() => void this.#eliminar(p)}></iswc-confirm-delete>
+      <iswc-confirm-modal data-confirmar heading="Eliminar registro" message=${`Se eliminará el registro de ${p.nombres} ${p.apellidos}. Queda archivado en la bitácora.`} confirm-label="Eliminar" cancel-label="Cancelar" oniswc-confirm-confirm=${() => void this.#eliminar(p)}></iswc-confirm-modal>
     `);
     return caja;
   }
 
   #confirmarEliminar(caja: HTMLElement): void {
-    const c = caja.querySelector('[data-confirmar]') as (HTMLElement & { open?: boolean }) | null;
-    if (c) c.open = true;
+    // `iswc-confirm-modal` se abre con su metodo `show()` (el atributo `open` es el estado, no la API).
+    const c = caja.querySelector('[data-confirmar]') as (HTMLElement & { show?: () => void }) | null;
+    c?.show?.();
   }
 
   async #eliminar(p: PersonaFila): Promise<void> {
