@@ -1,4 +1,4 @@
-import{E as w,a as o,d as f,q as m,t as g,x as p}from"./chunk-LZIZBT63.mjs";import{a as b}from"./chunk-X6Z6S37G.mjs";function F(i,r,u,c){let a=p(i).pestanas.filter(t=>(m()||t.publica)&&(!c||c(t.id))),l=a.some(t=>t.id===r)?r:a[0]?.id??"",e=new Map,s=t=>{let n=e.get(t);!n||n.dataset.lleno||(n.dataset.lleno="1",n.append(u(t)))},d=o`
+import{E as w,a as o,d as f,q as m,t as g,x as p}from"./chunk-4KJX7BXN.mjs";import{a as b}from"./chunk-X6Z6S37G.mjs";function F(i,r,u,c){let a=p(i).pestanas.filter(t=>(m()||t.publica)&&(!c||c(t.id))),l=a.some(t=>t.id===r)?r:a[0]?.id??"",e=new Map,s=t=>{let n=e.get(t);!n||n.dataset.lleno||(n.dataset.lleno="1",n.append(u(t)))},d=o`
     <iswc-tab-group class="pestanas" active=${l} url-key=${i} oniswc-tab-show=${t=>{let n=t.detail;n?.name&&s(n.name)}}>
       ${a.map(t=>o`<iswc-tab slot="nav" panel=${t.id}><iswc-icon icon=${t.icono}></iswc-icon><span>${t.titulo}</span></iswc-tab>`)}
       ${a.map(t=>{let n=document.createElement("iswc-tab-panel");return n.setAttribute("name",t.id),e.set(t.id,n),n})}
