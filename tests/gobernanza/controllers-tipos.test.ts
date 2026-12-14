@@ -7,7 +7,7 @@
 // W-CTRL-02 necesita el API a mano: sin él se salta (no es un fallo del front).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { definirPruebas } from '../../src/vendor/iswc-base/tools/pruebas.ts';
+import { definirPruebas } from '@iswc/pruebas';
 import { ManifiestoSchema } from './schemas.js';
 import type { Manifiesto } from './schemas.js';
 

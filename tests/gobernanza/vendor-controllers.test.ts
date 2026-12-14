@@ -12,7 +12,7 @@
 //   deno task detectar:vendor
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { definirPruebas } from '../../src/vendor/iswc-base/tools/pruebas.ts';
+import { definirPruebas } from '@iswc/pruebas';
 
 const RAIZ = Deno.cwd();
 

@@ -7,7 +7,7 @@
 // `view/<vista>/components/schemas.ts`.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { definirPruebas } from '../../src/vendor/iswc-base/tools/pruebas.ts';
+import { definirPruebas } from '@iswc/pruebas';
 
 const RAIZ = Deno.cwd();
 const IGNORAR = new Set(['node_modules', '.git', 'dist', 'vendor', '.tmp', '.tmp-scss', 'entregables']);

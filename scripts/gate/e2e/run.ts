@@ -9,7 +9,7 @@
  * Sin archivos e2e todavía: verde con total 0 (la app recién creada no trae pruebas).
  */
 import { join } from 'node:path';
-import { archivosDePrueba, codigoSalida, correrPruebas, opcionesDeArgv, resumirReporte } from '../../../src/vendor/iswc-base/tools/pruebas.ts';
+import { archivosDePrueba, codigoSalida, correrPruebas, opcionesDeArgv, resumirReporte } from '@iswc/pruebas';
 import { asegurarServidor } from './servidor.ts';
 import { arrancarApi } from './api-real.ts';
 
@@ -26,7 +26,7 @@ const servidor = await asegurarServidor(raiz);
 Deno.env.set('E2E_BASE_URL', servidor.base);
 let codigo = 1;
 try {
-  const reporte = await correrPruebas({ archivos, raiz, aislar: { comando: [Deno.execPath(), 'run', '-A', '--no-check'] }, ...opcionesDeArgv() });
+  const reporte = await correrPruebas({ archivos, raiz, aislar: { comando: [Deno.execPath(), 'run', '-A', '--no-check', '--config', join(raiz, 'deno.json')] }, ...opcionesDeArgv() });
   console.log(resumirReporte(reporte));
   codigo = codigoSalida(reporte);
 } finally {

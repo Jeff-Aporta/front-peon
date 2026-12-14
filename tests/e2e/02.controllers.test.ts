@@ -10,7 +10,7 @@
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { definirPruebas } from '../../src/vendor/iswc-base/tools/pruebas.ts';
+import { definirPruebas } from '@iswc/pruebas';
 import { abrir, esperar } from '../../scripts/gate/e2e/harness.ts';
 
 const API = (Deno.env.get('API_BASE') ?? 'http://127.0.0.1:8098/api').replace(/\/+$/, '');

@@ -4,7 +4,7 @@
  * app: el shell con el Inicio público, solo las vistas públicas en el menú, el desplegable «Entrar» del kit
  * (`iswc-session-menu`, sin pantalla de acceso), la paleta de la campaña y que siempre es modo claro.
  */
-import { definirPruebas } from '../../src/vendor/iswc-base/tools/pruebas.ts';
+import { definirPruebas } from '@iswc/pruebas';
 import { abrir, enSombra, esperar } from '../../scripts/gate/e2e/harness.ts';
 
 let s: Awaited<ReturnType<typeof abrir>>;

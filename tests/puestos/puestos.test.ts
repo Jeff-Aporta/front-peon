@@ -6,7 +6,7 @@
 //   W-PUE-03  empareja el puesto que corresponde (mismo municipio)
 //   W-PUE-04  con dos candidatos igual de buenos NO hay candidato claro (no se propone a ciegas)
 //   W-PUE-05  un puesto de otro municipio no se propone
-import { definirPruebas } from "../../src/vendor/iswc-base/tools/pruebas.ts";
+import { definirPruebas } from "@iswc/pruebas";
 import type { PuestoCatalogo } from "./schemas.js";
 
 // `core/api.ts` (del que cuelga el módulo) se suscribe a `window` al cargarse: en Deno no existe, así que se

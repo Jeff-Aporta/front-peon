@@ -15,3 +15,9 @@ export const ManifiestoSchema = z.object({
 
 /** El manifiesto de controllers que sirve el API (validado). */
 export type Manifiesto = z.infer<typeof ManifiestoSchema>;
+
+/** La parte del `deno.json` que declara el mapa de imports (los alias del kit y de sus herramientas). */
+export const DenoJsonSchema = z.object({
+  imports: z.record(z.string(), z.string()).default({}),
+});
+export type DenoJson = z.infer<typeof DenoJsonSchema>;

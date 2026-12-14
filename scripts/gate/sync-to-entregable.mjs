@@ -1,6 +1,6 @@
 // @contexto INDICE.md · skills/iswc-foundation/SKILL.md
 // sync-to-entregable.mjs — mirror (`_experimental/<app>`) -> entregable (`_entregable/<app>`), sobre el
-// motor comun del kit (`src/vendor/iswc-base/tools/sync-entregable.ts`).
+// motor comun del kit (por CDN, con pin: el alias `@iswc/sync-entregable` del `deno.json`).
 //
 //   deno task sync:entregable             # gate (test:all) en verde -> copia -> checkpoint (commit + push del MIRROR)
 //   deno task sync:entregable --check     # drift por contenido, no escribe (exit 1 si hay drift)
@@ -13,7 +13,7 @@
 import { existsSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import process from 'node:process';
-import { codigoSync, correrSync, modoDeArgv } from '../../src/vendor/iswc-base/tools/sync-entregable.ts';
+import { codigoSync, correrSync, modoDeArgv } from '@iswc/sync-entregable';
 
 const MIRROR = resolve(import.meta.dirname, '..', '..');
 const ENTREGABLE = process.env.ENTREGABLE ?? resolve(MIRROR, '..', '..', '_entregable', basename(MIRROR));

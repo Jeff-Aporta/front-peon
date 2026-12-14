@@ -22,7 +22,7 @@
     "sloppy-imports"
   ],
   "imports": {
-    "@jeff-aporta/iswc-base/": "https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@98749424976db2982553b4ffde37e7f9519c5d9b/dist/cdn/",
+    "@jeff-aporta/iswc-base/": "https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@937a06bf5914f752e29fdc7b26cc9ebb7dabf0c7/dist/cdn/",
     "iswc:css": "./src/utils/iswc-css-vacio.ts",
     "@browserbasehq/stagehand": "npm:@browserbasehq/stagehand@4.1.0",
     "@types/node": "npm:@types/node@^22.20.5",
@@ -31,8 +31,11 @@
     "zod": "npm:zod@4.4.3",
     "sass": "npm:sass@^1.105.0",
     "@std/http/file-server": "jsr:@std/http@1/file-server",
-    "@iswc/component-schemas": "https://raw.githubusercontent.com/Jeff-Aporta/is-webcomponents/98749424976db2982553b4ffde37e7f9519c5d9b/src/previews/_kit/schemas.ts",
-    "@iswc/loader-schemas": "https://raw.githubusercontent.com/Jeff-Aporta/is-webcomponents/98749424976db2982553b4ffde37e7f9519c5d9b/src/cdn/schemas.ts",
+    "@iswc/component-schemas": "https://raw.githubusercontent.com/Jeff-Aporta/is-webcomponents/937a06bf5914f752e29fdc7b26cc9ebb7dabf0c7/src/previews/_kit/schemas.ts",
+    "@iswc/loader-schemas": "https://raw.githubusercontent.com/Jeff-Aporta/is-webcomponents/937a06bf5914f752e29fdc7b26cc9ebb7dabf0c7/src/cdn/schemas.ts",
+    "@iswc/pruebas": "https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@937a06bf5914f752e29fdc7b26cc9ebb7dabf0c7/dist/cdn/vendor-distributions/shared/testing/pruebas.ts",
+    "@iswc/test-cooldown": "https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@937a06bf5914f752e29fdc7b26cc9ebb7dabf0c7/dist/cdn/vendor-distributions/shared/testing/test-cooldown.ts",
+    "@iswc/sync-entregable": "https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@937a06bf5914f752e29fdc7b26cc9ebb7dabf0c7/dist/cdn/vendor-distributions/shared/tools/sync-entregable.ts",
     "@peon/peon": "./src/types/peon.d.ts"
   },
   "tasks": {
@@ -41,9 +44,9 @@
     "build": "deno task icons ; deno task build:scss && deno run -A src/utils/build.ts",
     "dev": "deno run -A src/utils/build.ts --watch",
     "serve": "deno run -A jsr:@std/http@1/file-server -p 4200 --host 127.0.0.1",
-    "check": "deno check src/js/ view/",
-    "pin": "deno run -A src/vendor/iswc-base/tools/pin-update.mjs --repo=Jeff-Aporta/is-webcomponents --raices=index.html,assets/dl.js,src,view,deno.json",
-    "vendor:ISWC": "deno run -A scripts/vendor/vendor-iswc-tools.mjs",
+    "check": "deno check src/ view/ scripts/ tests/",
+    "pin": "deno run -A --reload=https://raw.githubusercontent.com/Jeff-Aporta/is-webcomponents/ https://raw.githubusercontent.com/Jeff-Aporta/is-webcomponents/main/dist/cdn/vendor-distributions/shared/tools/pin-update.mjs --repo=Jeff-Aporta/is-webcomponents --raices=index.html,assets/dl.js,src,view,deno.json",
+    "kit:skill": "deno run -A scripts/skills/refrescar-kit-skill.mjs",
     "test": "deno task build && deno run -A scripts/gate/test-health.mjs",
     "test:health": "deno run -A scripts/gate/test-health.mjs",
     "test:e2e": "deno run -A scripts/gate/e2e/run.ts",
@@ -61,7 +64,6 @@
       "scripts/"
     ],
     "exclude": [
-      "src/vendor/",
       "src/types/"
     ],
     "rules": {

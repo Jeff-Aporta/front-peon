@@ -22,7 +22,7 @@ deno task serve              # http://127.0.0.1:4200/
 deno task check              # typecheck
 deno task test:all           # build → check → pin → test:health → test:e2e (cooldown x600)
 deno task pin                # inventario de pines (un SHA, sin refs mutables)
-deno task pin --nuevo=<sha40|ultimo> && deno task vendor:ISWC   # subir el kit
+deno task pin --nuevo=<sha40|ultimo> && deno task kit:skill   # subir el kit (pin + copia de su skill)
 deno task controllers:tipos          # baja los tipos que sirve el API (src/types/) y los declara en deno.json
 deno task detectar:vendor            # el detector de controllers de DER vendorizados (sale con 1 si hay hallazgos)
 deno task sync:entregable    # solo si existe el par _entregable: gate en verde → copia
@@ -36,8 +36,8 @@ deno task sync:entregable    # solo si existe el par _entregable: gate en verde 
 4. Cada componente: `.ts` + `.scss` + `.md` + `.json`, registrado UNA vez en `src/js/kit-tags.ts` y en
    `view/demo/manifest.json`.
 5. Tipos SOLO en ficheros `schemas.ts` (uno por area: `src/js/consts/schemas.ts`, `src/js/core/schemas.ts`, `src/js/components/peon/schemas.ts`, `view/<vista>/components/schemas.ts`); Zod para lo complejo; datos externos se parsean, nunca `as`. Ninguna carpeta `schemas/`.
-6. Pines fijos: un SHA de 40 hex del kit en toda la app; tools vendorizadas al mismo SHA. Nunca `@main`.
-7. `src/vendor/` no se edita: se cambia en el kit y se re-vendoriza (`deno task vendor:ISWC`).
+6. Pines fijos: un SHA de 40 hex del kit en toda la app (runtime y herramientas). Nunca `@main`.
+7. SIN carpeta `vendor`: las herramientas del kit (pruebas, cooldown, sync) se consumen por CDN con pin, con los alias `@iswc/*` del `deno.json`. Lo único que se copia del kit es su skill (documentación, en `specs/iswc/kit/`): `deno task kit:skill` la refresca al pin.
 8. Specs WHAT primero; pruebas de caja negra en `tests/` con el formato común del kit.
 9. Íconos: `<iswc-icon icon="set:nombre">` con el id literal; viven en `assets/` (no se piden a mano a la
    API). Un id armado en ejecución va en `extra` de `assets/dl.js`. Detalle: `10-iconos.md` del estándar.
@@ -61,11 +61,10 @@ front-peon/
 │   │   ├── core/ · dominio/    ← lógica compartida sin DOM
 │   │   └── components/peon/    ← componentes transversales + all.ts
 │   ├── styles/                 ← _tokens.scss, _mixins.scss, app.scss
-│   ├── utils/build.ts          ← build
-│   └── vendor/iswc-base/       ← tools del kit (no editar)
+│   └── utils/build.ts          ← build (+ schemas.ts)
 ├── view/<vista>/               ← index.html, README.md, demo/, components/, utils/
 ├── view/demo/                  ← galería de componentes (manifest.json)
-├── scripts/{build,gate,vendor}/
+├── scripts/{build,gate,skills}/
 ├── tests/<area>/*.test.ts      ← pruebas (formato común del kit)
 ├── specs/                      ← FOUNDATION, W2H, especificar-what, foundation/, iswc/
 └── dist/cdn/                   ← artefactos del build (se versionan: es lo que se sirve)
