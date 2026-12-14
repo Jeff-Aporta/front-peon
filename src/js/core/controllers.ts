@@ -10,12 +10,12 @@
  *   const cliente = mod.crear({ baseUrl: api, token });
  *   const noticias = await cliente.call<NoticiaFila[]>("noticias", { categoria: "noticia" });
  *
- * El kit (`iswc-base`) trae `cargarControllers` para esto, pero el PIN de esta app es anterior a esa herramienta:
- * mientras no se suba el pin, el front carga el manifiesto y el módulo él mismo (son diez líneas y el mismo
- * protocolo: manifiesto → módulo por su URL con hash).
+ * El front carga el manifiesto y el módulo él mismo (son diez líneas del protocolo del runbook de DER: manifiesto →
+ * módulo por su URL con hash). El kit (`iswc-base`) trae `cargarControllers`, pero su `conectar()` sólo devuelve el
+ * cliente y esta app necesita también la `definicion` del módulo (sus rutas), que `conectar()` no expone.
  *
  * Los tipos del módulo son los que publica el API (su `.d.ts`, guardado en `src/types/`): ver
- * `consts/schemas.ts`.
+ * `consts/schemas.ts`. La regla completa: `specs/foundation/80-public-controllers.md`.
  */
 import { ZManifiestoSchema } from '../consts/schemas.js';
 import type { Manifiesto } from '../consts/schemas.js';
