@@ -103,8 +103,8 @@ deno task sync:entregable    # solo si existe el par _entregable: gate en verde 
 front-peon/
 ├── index.html                  ← shell (<peon-app>)
 ├── deno.json · tsconfig.json   ← `iswc.host`: dónde se publica la app
-├── src/assets/                 ← dl.js (rutas) · iconify/<set>/<n>.svg
 ├── src/
+│   ├── assets/                ← dl.js (rutas) · iconify/<set>/<n>.svg
 │   ├── types/                 ← los tipos que sirve el API (los `.d.ts` del módulo; NO EDITAR)
 │   ├── js/
 │   │   ├── iswc.ts             ← pin canónico del kit
