@@ -1,4 +1,4 @@
-// @contexto PROMPT-CLAUDE.md §4 · specs/foundation/20-componentes-y-vistas.md
+// @contexto PROMPT-CLAUDE.md §4 · agents/specs/foundation/20-componentes-y-vistas.md
 /**
  * <peon-app> — shell de Peón en Marcha. SIN barra superior: todo el control vive en el panel izquierdo.
  *
@@ -245,7 +245,7 @@ class PeonApp extends Componente<PeonAppProps> {
     return html`
       <aside class="lateral" part="lateral" ?data-colapsado=${colapsado} aria-label="Navegación">
         <button class="marca" type="button" data-colapsar title=${enCajon ? 'Cerrar el menú' : colapsado ? 'Desplegar el menú' : 'Colapsar el menú'} aria-expanded=${colapsado ? 'false' : 'true'} onclick=${() => (enCajon ? (this.props = { cajon: false }) : this.#colapsar())}>
-          <img class="logo" src="./assets/logo-160.webp" alt="La Fuerza del Peón en Marcha" width="40" height="40">
+          <img class="logo" src="./src/assets/logo-160.webp" alt="La Fuerza del Peón en Marcha" width="40" height="40">
           <span class="nombre texto"><strong><span class="peon">Peón</span> en Marcha</strong><small>Armenia · Quindío</small></span>
         </button>
         <nav class="nav" aria-label="Vistas">
@@ -314,7 +314,7 @@ class PeonApp extends Componente<PeonAppProps> {
 
   protected override pintar(root: ShadowRoot, props: PeonAppProps): void {
     if (!this.#listo) {
-      root.append(html`<div class="cargando"><img src="./assets/logo-160.webp" alt="" width="96" height="96"><iswc-spinner></iswc-spinner></div>`);
+      root.append(html`<div class="cargando"><img src="./src/assets/logo-160.webp" alt="" width="96" height="96"><iswc-spinner></iswc-spinner></div>`);
       return;
     }
     const temporal = !!sesion.usuario?.claveTemporal;

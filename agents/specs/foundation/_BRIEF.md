@@ -1,4 +1,4 @@
-# Brief de redacción de `specs/foundation/`
+# Brief de redacción de `agents/specs/foundation/`
 
 Objetivo: specs AUTOSUFICIENTES. Si `src/` y `view/` se borran, agentes HOW «ciegos» deben poder
 reconstruir la app SOLO con estas specs (con patrones nuevos si quieren), cumpliendo todo lo exigido.

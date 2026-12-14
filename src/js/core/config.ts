@@ -28,7 +28,7 @@ export const API_PUBLICA = '';
 export const WEB_PUBLICA = 'https://jeff-aporta.github.io/front-peon/';
 
 /** Página del marcador (bookmarklet): se copia el código y se usa en la página de la Registraduría. */
-export const URL_MARCADOR = `${WEB_PUBLICA}assets/marcador.html`;
+export const URL_MARCADOR = `${WEB_PUBLICA}src/assets/marcador.html`;
 
 /** Ventana emergente que recibe el texto de la página oficial y lo asigna a una persona. */
 export const URL_CAPTURA = `${WEB_PUBLICA}captura.html`;
@@ -58,12 +58,12 @@ export const CAMPANA = {
    * `foto`: retrato sin el logotipo (portada y biografía) · `fotoCompleta`: con el logotipo «Fredisney García» y el
    * lema (piezas descargables). `fotoChica`: retrato liviano (360 px de alto) para pantallas angostas.
    */
-  foto: './assets/candidato-retrato.webp',
-  fotoChica: './assets/candidato-retrato-360.webp',
-  fotoCompleta: './assets/candidato-completo.webp',
+  foto: './src/assets/candidato-retrato.webp',
+  fotoChica: './src/assets/candidato-retrato-360.webp',
+  fotoCompleta: './src/assets/candidato-completo.webp',
   /** Busto (más estrecho, centrado en la cara): el héroe del Inicio, que lo estira a todo su alto. */
-  fotoBusto: './assets/candidato-busto.webp',
-  fotoBustoChica: './assets/candidato-busto-420.webp',
+  fotoBusto: './src/assets/candidato-busto.webp',
+  fotoBustoChica: './src/assets/candidato-busto-420.webp',
   redes: [
     { red: 'Facebook', icono: 'mdi:facebook', url: '' },
     { red: 'Instagram', icono: 'mdi:instagram', url: '' },

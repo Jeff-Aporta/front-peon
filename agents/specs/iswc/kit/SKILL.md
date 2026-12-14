@@ -48,7 +48,7 @@ deno run -A --reload=https://raw.githubusercontent.com/Jeff-Aporta/is-webcompone
 ```
 
 Deja el esqueleto completo con un hola mundo, el pin fijo, las specs y skills sembradas
-(`specs/iswc/`) y los casos base de prueba.
+(`agents/specs/iswc/`) y los casos base de prueba.
 
 ## Cómo documentar un componente
 

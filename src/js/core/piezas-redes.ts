@@ -175,7 +175,7 @@ export function creadorPiezas(filas: () => NoticiaFila[]): HTMLElement {
   let svg = '';
   const recursos: { logo: string | null; foto: string | null; imagenes: Map<string, string | null> } = { logo: null, foto: null, imagenes: new Map() };
   const repintar = async () => {
-    recursos.logo ??= await aDataUrl('./assets/logo-160.webp');
+    recursos.logo ??= await aDataUrl('./src/assets/logo-160.webp');
     recursos.foto ??= await aDataUrl(CAMPANA.fotoBusto);
     let imagen: string | null = null;
     if (elegida?.imagen) {

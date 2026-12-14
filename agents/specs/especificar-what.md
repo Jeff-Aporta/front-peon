@@ -18,7 +18,7 @@ apps ISWC especifican y prueban igual, para que cualquier agente, en cualquier s
 
 IDs, uno por viñeta y verificable: `[W-<AREA>-NN]`, `[HW-<AREA>-NN]`, `[HS-<AREA>-NN]`.
 
-## 2. Formato de una spec fundación (`specs/foundation/NN-tema.md`)
+## 2. Formato de una spec fundación (`agents/specs/foundation/NN-tema.md`)
 
 ```
 # <NN> — <Tema>

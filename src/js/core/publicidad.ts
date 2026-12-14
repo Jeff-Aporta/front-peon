@@ -109,7 +109,7 @@ export async function dibujarPieza(f: FormatoBanner): Promise<HTMLCanvasElement>
   c.fillStyle = '#ffffff';
 
   if (f.id === 'banner') {
-    const img = (CAMPANA.foto ? await cargarImagen(CAMPANA.foto) : null) ?? (await cargarImagen('./assets/logo-512.webp'));
+    const img = (CAMPANA.foto ? await cargarImagen(CAMPANA.foto) : null) ?? (await cargarImagen('./src/assets/logo-512.webp'));
     const alto = yTablero - f.alto * 0.04;
     const ancho = img ? alto * (img.width / img.height) : 0;
     if (img) c.drawImage(img, f.alto * 0.1, yTablero - alto, ancho, alto);
@@ -144,7 +144,7 @@ export async function dibujarPieza(f: FormatoBanner): Promise<HTMLCanvasElement>
   c.fillText(CAMPANA.movimiento.toUpperCase(), f.ancho / 2, yTitulo, f.ancho - margen * 2);
 
   const completa = CAMPANA.fotoCompleta ? await cargarImagen(CAMPANA.fotoCompleta) : null;
-  const img = completa ?? (await cargarImagen('./assets/logo-512.webp'));
+  const img = completa ?? (await cargarImagen('./src/assets/logo-512.webp'));
   // Espacio para la foto: del título al tablero (en la historia queda aire abajo para el lugar).
   const arriba = yTitulo + base * 0.035;
   const abajo = yTablero - base * (f.id === 'historia' ? 0.16 : 0.05);

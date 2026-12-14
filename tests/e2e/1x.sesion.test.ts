@@ -1,4 +1,4 @@
-// @contexto HANDOFF.md §3 · PROMPT-CLAUDE.md §4 (vista 1 · Acceso) · specs/foundation/20-componentes-y-vistas.md
+// @contexto HANDOFF.md §3 · PROMPT-CLAUDE.md §4 (vista 1 · Acceso) · agents/specs/foundation/20-componentes-y-vistas.md
 /**
  * Sesión e2e contra la API REAL (`api-peon`, la que levanta `PEON_API_DIR`).
  *

@@ -18,7 +18,7 @@ view/<v>/
 
 ## Pasos
 
-1. Spec: `specs/foundation/NN-<v>.md` con su WHAT (7 secciones, `especificar-what.md`).
+1. Spec: `agents/specs/foundation/NN-<v>.md` con su WHAT (7 secciones, `especificar-what.md`).
 2. Copia `view/hola/` como esqueleto y renombra.
 3. **Un shell** `<peon-<v>>`: arma la vista con sus sub-piezas, escucha sus eventos (una vez) y
    les reasigna `props`. Los hijos nunca hablan con el store.

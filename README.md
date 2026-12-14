@@ -11,7 +11,7 @@ deno task serve        # http://127.0.0.1:4200/
 
 - Galería de componentes: `/view/demo/`.
 - Vista de ejemplo aislada: `/view/hola/`.
-- Agentes: [`AGENTS.md`](AGENTS.md). Specs: [`specs/`](specs/README.md).
+- Agentes: [`AGENTS.md`](AGENTS.md). Specs: [`agents/specs/`](agents/specs/README.md).
 
 ## Pruebas (e2e con la API real)
 
@@ -31,7 +31,7 @@ Dos páginas estáticas (no entran en el build: se publican tal cual):
 
 | Página | Qué es |
 |---|---|
-| `/assets/marcador.html` | Donde se copia el código del marcador a los favoritos del navegador. |
+| `/src/assets/marcador.html` | Donde se copia el código del marcador a los favoritos del navegador. |
 | `/captura.html` | La ventana emergente que recibe el resultado de la Registraduría y lo guarda. |
 
 La persona consulta en su propio navegador (ella resuelve lo que la página le pida), pulsa el marcador y la ventanita

@@ -44,7 +44,7 @@ export function avisarNuevas(items: Notificacion[], alTocar: (n: Notificacion) =
   if (!nuevas.length || permisoAvisos() !== 'granted' || (document.visibilityState === 'visible' && document.hasFocus())) return;
   for (const n of nuevas.slice(0, 3)) {
     try {
-      const aviso = new Notification(n.actor ? `${n.actor}` : TITULO, { body: n.actor ? n.titulo : n.texto ?? n.titulo, icon: './assets/logo-192.png', badge: './assets/logo-96.png', tag: n.id, lang: 'es-CO' });
+      const aviso = new Notification(n.actor ? `${n.actor}` : TITULO, { body: n.actor ? n.titulo : n.texto ?? n.titulo, icon: './src/assets/logo-192.png', badge: './src/assets/logo-96.png', tag: n.id, lang: 'es-CO' });
       aviso.onclick = () => {
         window.focus();
         alTocar(n);

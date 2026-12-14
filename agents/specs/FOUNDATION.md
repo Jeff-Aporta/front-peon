@@ -1,12 +1,12 @@
 # FOUNDATION — reconstruir Peon en Marcha desde las specs
 
 > Prompt guía para lanzar agentes HOW «ciegos» que reconstruyan `src/` y `view/` SOLO a partir de
-> `specs/foundation/`, cumpliendo cada `[W-*]`, usando los `[HW-*]` como guía y los `[HS-*]` como
+> `agents/specs/foundation/`, cumpliendo cada `[W-*]`, usando los `[HW-*]` como guía y los `[HS-*]` como
 > contrato exacto. Para mantener estas specs al día: [`W2H.md`](W2H.md).
 
 ## 0. Reglas para todos los agentes
 
-1. **Fuente única**: `specs/foundation/*.md`. El estándar de cómo se escriben: [`especificar-what.md`](especificar-what.md).
+1. **Fuente única**: `agents/specs/foundation/*.md`. El estándar de cómo se escriben: [`especificar-what.md`](especificar-what.md).
 2. **Prioridad**: `[W-*]` primero; `[HW-*]` como guía con libertad; `[HS-*]` contrato exacto.
 3. **HOW STRONG obligatorios** (estándar iswc-foundation, no se relajan):
    - Deno; vanilla + Web Components (sin React/MUI/JSX/Babel ni bundler en runtime).

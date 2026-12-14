@@ -15,7 +15,7 @@
  * cliente y esta app necesita también la `definicion` del módulo (sus rutas), que `conectar()` no expone.
  *
  * Los tipos del módulo son los que publica el API (su `.d.ts`, guardado en `src/types/`): ver
- * `consts/schemas.ts`. La regla completa: `specs/foundation/80-public-controllers.md`.
+ * `consts/schemas.ts`. La regla completa: `agents/specs/foundation/80-public-controllers.md`.
  */
 import { ZManifiestoSchema } from '../consts/schemas.js';
 import type { Manifiesto } from '../consts/schemas.js';

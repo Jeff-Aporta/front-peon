@@ -149,7 +149,7 @@ class PeonNoticias extends Componente<VistaProps> {
       <p class="nota-publicidad"><iswc-icon icon="mdi:information-outline"></iswc-icon>${CAMPANA.fotoCompleta ? 'Las piezas llevan la foto oficial del candidato.' : 'Mientras llega la foto oficial del candidato, las piezas llevan el logo de la campaña.'}</p>
       ${piezas}
       <div class="extras">
-        <figure class="pieza logo"><img src="./assets/logo-512.webp" alt="Logo de La Fuerza del Peón en Marcha" width="256" height="256"><figcaption><strong>Logo</strong><small>512×512</small></figcaption><div class="acciones"><a class="enlace-boton" href="./assets/logo-512.webp" download="logo-peon-en-marcha.webp"><iswc-icon icon="mdi:download-outline"></iswc-icon>Descargar</a></div></figure>
+        <figure class="pieza logo"><img src="./src/assets/logo-512.webp" alt="Logo de La Fuerza del Peón en Marcha" width="256" height="256"><figcaption><strong>Logo</strong><small>512×512</small></figcaption><div class="acciones"><a class="enlace-boton" href="./src/assets/logo-512.webp" download="logo-peon-en-marcha.webp"><iswc-icon icon="mdi:download-outline"></iswc-icon>Descargar</a></div></figure>
         <figure class="pieza qr"><iswc-qrcode value=${app} size="180"></iswc-qrcode><figcaption><strong>Código QR de la app</strong><small>Para imprimir en volantes</small></figcaption></figure>
       </div>`);
     return caja;

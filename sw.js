@@ -16,8 +16,8 @@ self.addEventListener('push', (e) => {
   }
   e.waitUntil(self.registration.showNotification(d.titulo || 'Peón en Marcha', {
     body: d.cuerpo || '',
-    icon: './assets/logo-192.png',
-    badge: './assets/logo-96.png',
+    icon: './src/assets/logo-192.png',
+    badge: './src/assets/logo-96.png',
     tag: d.tag || undefined,
     lang: 'es-CO',
     data: { enlace: d.enlace || null },

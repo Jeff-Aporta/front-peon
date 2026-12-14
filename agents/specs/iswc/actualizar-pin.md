@@ -12,7 +12,7 @@ Los pines son **fijos**: un único SHA de 40 hex ya publicado, igual en todo HTM
 deno task pin                                   # inventario; exit 1 si hay >1 SHA, refs mutables o nombre viejo del repo
 deno task pin --nuevo=ultimo --dry-run          # qué cambiaría (ultimo = HEAD de main del kit)
 deno task pin --nuevo=<sha40|ultimo>            # verifica en jsDelivr y reemplaza en lote (exit 3 si no está publicado)
-deno task kit:skill                              # la copia de la skill del kit (specs/iswc/kit/) al MISMO SHA del pin
+deno task kit:skill                              # la copia de la skill del kit (agents/specs/iswc/kit/) al MISMO SHA del pin
 deno task build && deno task test:all           # el gate decide si el pin nuevo se queda
 ```
 

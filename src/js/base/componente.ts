@@ -1,7 +1,7 @@
 // @contexto INDICE.md · skills/iswc-foundation/SKILL.md
 /**
  * componente.ts — base de los componentes `peon-*` con `props` (estándar iswc-foundation), sobre el molde
- * del kit (`IswcElement`; forma canónica en la skill del kit y en `specs/iswc/nuevo-componente.md`).
+ * del kit (`IswcElement`; forma canónica en la skill del kit y en `agents/specs/iswc/nuevo-componente.md`).
  *
  *   import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
  *   import css from 'iswc:css';                         // .css compilado hermano: el build lo incrusta

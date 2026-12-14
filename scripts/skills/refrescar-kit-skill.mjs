@@ -1,6 +1,6 @@
 // @contexto INDICE.md · skills/iswc-foundation/SKILL.md
 /**
- * refrescar-kit-skill.mjs — la COPIA de la skill del kit (`specs/iswc/kit/`) al pin de la app.
+ * refrescar-kit-skill.mjs — la COPIA de la skill del kit (`agents/specs/iswc/kit/`) al pin de la app.
  *
  *   deno task kit:skill
  *
@@ -66,7 +66,7 @@ for (const rel of SKILL_KIT) {
     console.warn(`kit:skill: sin ${baseSkills}/iswc-base/${rel} en ${pin.slice(0, 12)} (${r.status})`);
     continue;
   }
-  const destino = join(ROOT, 'specs', 'iswc', 'kit', rel);
+  const destino = join(ROOT, 'agents', 'specs', 'iswc', 'kit', rel);
   mkdirSync(dirname(destino), { recursive: true });
   writeFileSync(destino, `<!-- Copia de ${baseSkills}/iswc-base/${rel} del kit ${REPO}@${pin}. No editar: se refresca con \`deno task kit:skill\`. -->\n${fijar(await r.text())}`);
   escritos += 1;

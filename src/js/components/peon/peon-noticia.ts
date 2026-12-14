@@ -140,7 +140,7 @@ class PeonNoticia extends Componente<PeonNoticiaProps> {
             <h2 class="titulo">${n.titulo}</h2>
             ${n.resumen ? html`<p class="resumen">${n.resumen}</p>` : null}
             <div class="firma">
-              <img src="./assets/logo-160.webp" alt="" width="36" height="36">
+              <img src="./src/assets/logo-160.webp" alt="" width="36" height="36">
               <span><strong>${n.tipo && n.tipo !== 'propia' && n.fuente ? n.fuente : 'La Fuerza del Peón en Marcha'}</strong>
                 <small title=${fecha(n.publicada ?? n.creado)}>${n.publicada ? `Publicada ${tiempoNoticia(n.publicada)}` : `Creada ${tiempoNoticia(n.creado)}`}${n.actualizado && n.actualizado !== n.creado ? ` · editada ${tiempoNoticia(n.actualizado)}` : ''}</small></span>
             </div>
@@ -173,7 +173,7 @@ class PeonNoticia extends Componente<PeonNoticiaProps> {
         <iswc-input data-campo="titulo" label="Título" value=${n.titulo} maxlength="160" full-width></iswc-input>
         <iswc-select data-campo="categoria" label="Sección" value=${n.categoria} full-width>${Object.entries(CATEGORIAS_NOTICIA).map(([k, v]) => html`<iswc-option value=${k}>${v.titulo}</iswc-option>`)}</iswc-select>
         <iswc-input data-campo="resumen" label="Resumen (una línea)" value=${n.resumen ?? ''} maxlength="400" full-width></iswc-input>
-        <iswc-input data-campo="imagen" label="Imagen (URL https o ./assets/…)" value=${n.imagen ?? ''} full-width></iswc-input>
+        <iswc-input data-campo="imagen" label="Imagen (URL https o ./src/assets/…)" value=${n.imagen ?? ''} full-width></iswc-input>
         <iswc-select data-campo="tipo" label="Tipo" value=${n.tipo ?? 'propia'} full-width><iswc-option value="propia">Propia</iswc-option><iswc-option value="adaptada">Adaptada de otro medio</iswc-option><iswc-option value="enlace">Enlace a la original</iswc-option></iswc-select>
         <iswc-input data-campo="fuente" label="Medio (fuente)" value=${n.fuente ?? ''} maxlength="80" full-width></iswc-input>
         <iswc-input data-campo="enlace_original" label="Enlace a la noticia original (https)" value=${n.enlace_original ?? ''} full-width></iswc-input>

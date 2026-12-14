@@ -12,7 +12,7 @@ Referencia viva: `<peon-hola>` (`view/hola/components/`). Copia su forma.
 0. **Todo es componente**: cualquier estructura de UI (figura, fila de metadatos, pie, paginador, caja vacía) es un componente; nunca HTML suelto en vistas, renders ni `index.html`.
 1. ¿El kit ya lo resuelve? Busca la intención en [`kit/catalog.md`](kit/catalog.md) y [`kit/reference.md`](kit/reference.md) (intención → componente). Botones, campos, diálogos, tablas, toasts, iconos, formatos: **siempre `iswc-*`**. Un `peon-*` traduce datos de la app a esos controles.
 2. ¿Dónde vive? Si lo usa una sola vista → `view/<vista>/components/`; si lo usan varias → `src/js/components/peon/`. Una vista no importa componentes de otra.
-3. Escribe su WHAT en la spec fundación (`specs/foundation/20-…` o la del dominio) con IDs `[W-CAT-NN]`.
+3. Escribe su WHAT en la spec fundación (`agents/specs/foundation/20-…` o la del dominio) con IDs `[W-CAT-NN]`.
 
 ## 2. Los cuatro archivos hermanos (mismo nombre base, misma carpeta)
 
