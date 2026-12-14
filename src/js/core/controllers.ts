@@ -15,12 +15,11 @@
  * protocolo: manifiesto → módulo por su URL con hash).
  *
  * Los tipos del módulo son los que publica el API (su `.d.ts`, guardado en `src/types/`): ver
- * `consts/schemas/controllers.schemas.ts`.
+ * `consts/schemas.ts`.
  */
-import { ZManifiestoSchema } from "../consts/schemas/controllers/schemas.js";
+import { ZManifiestoSchema } from '../consts/schemas.js';
+import type { Manifiesto } from '../consts/schemas.js';
 import type { ModuloApp } from './schemas.js';
-
-import type { Manifiesto } from "../consts/schemas/controllers/schemas.js";
 
 /** El módulo de la app (el plugin con sus rutas) en el manifiesto del API. */
 export const MODULO_APP = "peon";

@@ -8,7 +8,7 @@
  * lo procesa y lo lleva al VPS. La pantalla de registro ya NO tiene esta captura: la asistencia por IA vive
  * únicamente en el asistente.
  */
-import type { PuestoManual } from "../consts/schemas/api/schemas.js";
+import type { PuestoManual } from '../consts/schemas.js';
 import type { Reconocer } from "./schemas.js";
 
 export type { PuestoManual };

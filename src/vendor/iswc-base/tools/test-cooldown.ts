@@ -1,9 +1,11 @@
-// @vendor is-webcomponents@09c03466c68fe6b57255eee086aca5759cfc73ac dist/cdn/vendor-distributions/shared/testing/test-cooldown.ts
+// @vendor is-webcomponents@98749424976db2982553b4ffde37e7f9519c5d9b dist/cdn/vendor-distributions/shared/testing/test-cooldown.ts
 // No editar: se cambia en el kit y se descarga con `deno task vendor:iswc`.
-// @vendor 2026-10-14T01:16:34.698Z Jeff-Aporta/is-webcomponents@main src/vendor-distributions/shared/testing/test-cooldown.ts
-// @doc https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/skills/iswc-foundation/references/07-pruebas-y-gate.md
-// test-cooldown.ts — Cooldown de tests proporcional a su duración, con
-// memoria en un JSON.
+// @vendor 2026-12-11T00:00:00.000Z Jeff-Aporta/is-webcomponents@main src/vendor-distributions/shared/testing/test-cooldown.ts
+// @doc https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/agents/skills/iswc-foundation/references/07-pruebas-y-gate.md
+// test-cooldown.ts — Cooldown de tests proporcional a su duración. La memoria
+// vive en el SQLite de LOGS de tests (tabla `salud_cooldowns`, columna `contexto`),
+// el mismo fichero donde se guardan las trazas de `e2e` y de `consistencia`; el
+// JSON legacy se migra una vez (los cooldowns vigentes conservan su `until`).
 //
 // Regla: un test que pasa en verde no se vuelve a correr durante
 // `duración × 1440` (proporcional): 1 min -> 24 h, 30 s -> 12 h, 1 s -> 24 min,
@@ -14,8 +16,10 @@
 // retrasaban los sync y el CI/CD): un verde es senal de que en un buen rato no hace falta repetirlo;
 // si un test cambio y hay que probarlo ya, se pone su `until` en -1 a mano.
 //
-// Transversal (Node y Deno): solo depende de `node:fs`/`node:path`/
-// `node:process`. Cada proyecto lo adapta con las opciones (ruta del JSON,
+// Transversal (Node y Deno): depende de `node:fs`/`node:path`/`node:process`
+// y del MÓDULO COMPARTIDO `deno-utils` (la escritura atómica vive allí, una sola
+// implementación: `vendor/deno-utils/ficheros/atomico.mjs`, pin por SHA en
+// `vendor/deno-utils/vendor.json`). Cada proyecto lo adapta con las opciones (ruta del JSON,
 // factor, desactivarlo, reloj).
 //
 // VARIAS INSTANCIAS SOBRE EL MISMO JSON (2026-10-13): `record()` y `entries()` releen el archivo justo
@@ -31,19 +35,21 @@
 //   const r = await cd.run("tests/x.test.ts::mi test", () => miTest());
 //   if (r.skipped) console.log(`skip ${formatMs(r.remainingMs)}`);
 //
-// Perfil: shared. Vendor: `dist/cdn/vendor-distributions/shared/testing/test-cooldown.ts` → carpeta `ISU/` del consumidor (`tools/vendor.ts`, pin por fecha ISO). Imports relativos que deben viajar con él: `../schemas.ts` (sección `test-cooldown`).
+// Perfil: shared. Vendor: `dist/cdn/vendor-distributions/shared/testing/test-cooldown.ts` → carpeta `ISU/` del consumidor (`tools/vendor.ts`, pin por fecha ISO). Imports relativos que deben viajar con él: `../schemas.ts` (sección `test-cooldown`) y `../../../../vendor/deno-utils/ficheros/atomico.mjs` (el módulo compartido `deno-utils`: el consumidor lo da de alta en su `vendor.json` con `vendor/deno-utils/ficheros/atomico.mjs` → `vendor/deno-utils/ficheros/atomico.mjs`, y lo saca del kit con el pin del `vendor/deno-utils/vendor.json` del kit).
 //
 // COOLDOWN DE LLAVES (jueces LLM y JEV, estándar entre apps): una llave que falla por saldo, key
 // rechazada o cuota queda 24 h fuera (`cooldownHasta` ISO en su entrada del archivo de llaves); el
 // mismo `-1` a mano la reactiva. Un juez caído NUNCA es error: solo aviso (ver `jueces.ts`).
-// Skill: skills/iswc-foundation/references/07-pruebas-y-gate.md
-// Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/skills/iswc-foundation/references/07-pruebas-y-gate.md
-// Doc (jueces): https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/skills/iswc-foundation/references/12-jueces.md
+// Skill: agents/skills/iswc-foundation/references/07-pruebas-y-gate.md
+// Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/agents/skills/iswc-foundation/references/07-pruebas-y-gate.md
+// Doc (jueces): https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/agents/skills/iswc-foundation/references/12-jueces.md
 
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import process from "node:process";
 
+import { escribirAtomico } from "../../../../vendor/deno-utils/ficheros/atomico.mjs";
+import { abrirLogsSqlite, hayDriverSqlite, migrarCooldownsJsonSqlite } from "./salud-sqlite.ts";
 import { ZEntradaLlave } from "./schemas.ts";
 import type { EstadoLlave, OpcionesCola, TEntradaLlave, TestCooldown, TestCooldownCheck, TestCooldownEntry, TestCooldownOptions, TestCooldownRun } from "./schemas.ts";
 
@@ -86,14 +92,12 @@ export function createTestCooldown(opts: TestCooldownOptions): TestCooldown {
     const load = (): Record<string, TestCooldownEntry> => (db ??= leer());
 
     // Escritura atómica de UNA entrada: se relee el archivo justo antes (otra instancia o proceso pudo
-    // grabar en medio), se aplica solo `id` y se escribe por tmp + rename. Nunca la caché completa.
+    // grabar en medio), se aplica solo `id` y se escribe por tmp + rename (el módulo compartido
+    // `deno-utils`, pin en `vendor/deno-utils/vendor.json`). Nunca la caché completa.
     const grabar = (id: string, entrada: TestCooldownEntry): void => {
         const fresco = leer();
         fresco[id] = entrada;
-        mkdirSync(dirname(opts.dbPath), { recursive: true });
-        const tmp = `${opts.dbPath}.${process.pid}.tmp`;
-        writeFileSync(tmp, JSON.stringify(fresco, null, 2) + "\n", "utf8");
-        renameSync(tmp, opts.dbPath);
+        escribirAtomico(opts.dbPath, JSON.stringify(fresco, null, 2) + "\n");
         if (db) db[id] = entrada;
     };
 
@@ -134,16 +138,116 @@ export function createTestCooldown(opts: TestCooldownOptions): TestCooldown {
 }
 
 /**
+ * Cooldown sobre el SQLite de logs (tabla `salud_cooldowns`, contexto `e2e`).
+ * Es la memoria que usa el gate; el JSON legacy se migra con `migrarCooldownsJsonSqlite`.
+ */
+export function createTestCooldownSqlite(opts: TestCooldownOptions & { app?: string }): TestCooldown {
+    const factor = opts.factor ?? COOLDOWN_FACTOR;
+    const now = opts.now ?? Date.now;
+    const app = opts.app ?? (process.env.TEST_COOLDOWN_APP ?? basename(process.cwd()));
+    const db = abrirLogsSqlite(opts.dbPath);
+    const leer = (id: string): TestCooldownEntry | null => {
+        const fila = db.prepare("SELECT duracion_ms, ok_at, until, fail_at FROM salud_cooldowns WHERE app = ? AND contexto = ? AND clave = ?").get(app, "e2e", id);
+        if (!fila) return null;
+        const until = Number(fila.until ?? -1);
+        const okAt = fila.ok_at === null ? null : Number(fila.ok_at);
+        return {
+            durationMs: Number(fila.duracion_ms ?? 0),
+            okAt,
+            until,
+            ...(okAt !== null ? { cooldownMin: Math.round((until - okAt) / 600) / 100 } : {}),
+            ...(fila.fail_at === null ? {} : { failAt: Number(fila.fail_at) }),
+        };
+    };
+
+    const check = (id: string): TestCooldownCheck => {
+        if (opts.disabled) return { skip: false };
+        const e = leer(id);
+        const t = now();
+        if (e && e.until > t) return { skip: true, until: e.until, remainingMs: e.until - t };
+        return { skip: false };
+    };
+
+    const record = (id: string, durationMs: number, ok: boolean, factorCooldown = 1): void => {
+        if (opts.disabled) return;
+        const t = now();
+        const ms = cooldownMs(durationMs, factor * factorCooldown);
+        db.prepare("INSERT INTO salud_cooldowns (app, contexto, clave, duracion_ms, ok_at, until, fail_at, registrado) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (app, contexto, clave) DO UPDATE SET duracion_ms = excluded.duracion_ms, ok_at = excluded.ok_at, until = excluded.until, fail_at = excluded.fail_at, registrado = excluded.registrado").run(
+            app,
+            "e2e",
+            id,
+            ms,
+            ok ? t : null,
+            ok ? t + ms : -1,
+            ok ? null : t,
+            t,
+        );
+    };
+
+    const run = async <T>(id: string, fn: () => T | Promise<T>): Promise<TestCooldownRun<T>> => {
+        const c = check(id);
+        if (c.skip) return { skipped: true, until: c.until, remainingMs: c.remainingMs };
+        const t0 = now();
+        try {
+            const value = await fn();
+            const durationMs = now() - t0;
+            record(id, durationMs, true);
+            return { skipped: false, durationMs, value };
+        } catch (e) {
+            record(id, now() - t0, false);
+            throw e;
+        }
+    };
+
+    const entries = (): Record<string, TestCooldownEntry> => {
+        const filas = db.prepare("SELECT clave, duracion_ms, ok_at, until, fail_at FROM salud_cooldowns WHERE app = ? AND contexto = ?").all(app, "e2e");
+        const out: Record<string, TestCooldownEntry> = {};
+        for (const f of filas) {
+            const until = Number(f.until ?? -1);
+            const okAt = f.ok_at === null ? null : Number(f.ok_at);
+            out[String(f.clave)] = {
+                durationMs: Number(f.duracion_ms ?? 0),
+                okAt,
+                until,
+                ...(okAt !== null ? { cooldownMin: Math.round((until - okAt) / 600) / 100 } : {}),
+                ...(f.fail_at === null ? {} : { failAt: Number(f.fail_at) }),
+            };
+        }
+        return out;
+    };
+
+    return { check, record, run, entries };
+}
+
+/**
  * Cooldown con la configuración estándar de los proyectos is-*:
- *   TEST_COOLDOWN_DB  ruta del JSON (default `<cwd>/.tmp/test-cooldown.json`)
+ *   TEST_COOLDOWN_DB  ruta del SQLite de logs (default `<cwd>/.tmp/test-cooldown.sqlite`)
  *   TEST_COOLDOWN=0   o `--sin-cooldown` en argv: corre todo y no registra.
+ *
+ * Si `TEST_COOLDOWN_DB` apunta a un `.json`, se usa la memoria legacy en JSON (compatibilidad).
+ * Si el consumidor no ha registrado el motor SQLite (`globalThis.__iswcAbrirSqlite`), se usa la
+ * memoria legacy en JSON: el cooldown nunca se pierde por no tener SQLite.
+ * Al abrir el SQLite se migra el cooldown legacy (`.tmp/test-cooldown.json`): los cooldowns
+ * vigentes conservan su `until`, así que el gate respeta lo que ya se había saltado.
  */
 export function testCooldownFromEnv(opts: Partial<TestCooldownOptions> = {}): TestCooldown {
-    return createTestCooldown({
-        dbPath: process.env.TEST_COOLDOWN_DB ?? join(process.cwd(), ".tmp", "test-cooldown.json"),
+    const dbPath = opts.dbPath ?? process.env.TEST_COOLDOWN_DB ?? join(process.cwd(), ".tmp", "test-cooldown.sqlite");
+    const base = {
         disabled: process.env.TEST_COOLDOWN === "0" || process.argv.includes("--sin-cooldown"),
         ...opts,
-    });
+    };
+    if (dbPath.endsWith(".json")) return createTestCooldown({ ...base, dbPath });
+    if (!hayDriverSqlite()) return createTestCooldown({ ...base, dbPath: join(process.cwd(), ".tmp", "test-cooldown.json") });
+    const app = process.env.TEST_COOLDOWN_APP ?? basename(process.cwd());
+    const cd = createTestCooldownSqlite({ ...base, dbPath, app });
+    const legacy = join(process.cwd(), ".tmp", "test-cooldown.json");
+    if (existsSync(legacy)) {
+        const db = abrirLogsSqlite(dbPath);
+        const ya = Number(db.prepare("SELECT COUNT(*) AS n FROM salud_cooldowns WHERE app = ? AND contexto = ?").get(app, "e2e")?.n ?? 0);
+        if (ya === 0) migrarCooldownsJsonSqlite(db, { rutaJson: legacy, app });
+        db.close();
+    }
+    return cd;
 }
 
 // ── Cola estándar de tests (antes `test-queue.ts`) ───────────────────────────

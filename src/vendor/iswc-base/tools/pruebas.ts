@@ -1,7 +1,7 @@
-// @vendor is-webcomponents@09c03466c68fe6b57255eee086aca5759cfc73ac dist/cdn/vendor-distributions/shared/testing/pruebas.ts
+// @vendor is-webcomponents@98749424976db2982553b4ffde37e7f9519c5d9b dist/cdn/vendor-distributions/shared/testing/pruebas.ts
 // No editar: se cambia en el kit y se descarga con `deno task vendor:iswc`.
 // @vendor 2026-10-14T01:16:34.698Z Jeff-Aporta/is-webcomponents@main src/vendor-distributions/shared/testing/pruebas.ts
-// @doc https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/skills/iswc-foundation/references/07-pruebas-y-gate.md
+// @doc https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/agents/skills/iswc-foundation/references/07-pruebas-y-gate.md
 /**
  * Sistema comun de pruebas de las apps del kit (ISS en Node, ISW en Deno).
  *
@@ -11,7 +11,7 @@
  *     { nombre: 'traza: filtra por nivel', categoria: 'what', correr({ eq }) { ... } },
  *   ], { antes: abrirNavegador, despues: cerrarNavegador });
  *
- * `correrCarpeta` recorre `tests/`, toma SOLO los `*.test.ts`, importa cada uno,
+ * `correrCarpeta` recorre `agents/tests/`, toma SOLO los `*.test.ts`, importa cada uno,
  * toma la lista que exporta por defecto y corre las pruebas UNA POR UNA, todas
  * con el mismo envoltorio: cooldown proporcional (`test-cooldown.ts`), timeout,
  * nivel `error`/`aviso` y reporte JSON homogeneo. El `nombre` es el id de la
@@ -19,8 +19,8 @@
  * llave de su cooldown. Solo `node:*`: corre igual en Node (tsx) y en Deno.
  *
  * Perfil: shared. Vendor: `dist/cdn/vendor-distributions/shared/testing/pruebas.ts` → carpeta `ISU/` del consumidor (`tools/vendor.ts`, pin por fecha ISO). Imports relativos que deben viajar con él: `../schemas.ts` (sección `pruebas`), `./test-cooldown.ts`. El modo hijo de `aislar` es este mismo archivo con `--hijo <json>` (antes `pruebas-hijo.ts`).
- * Skill: skills/iswc-foundation/references/07-pruebas-y-gate.md
- * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/skills/iswc-foundation/references/07-pruebas-y-gate.md
+ * Skill: agents/skills/iswc-foundation/references/07-pruebas-y-gate.md
+ * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/agents/skills/iswc-foundation/references/07-pruebas-y-gate.md
  */
 import { existsSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -305,7 +305,10 @@ function correrAislado(o: OpcionesCorrida, archivo: string, log: (l: string) => 
   const [cmd, ...flags] = o.aislar?.comando ?? [];
   if (!cmd) return Promise.reject(new Error('pruebas: `aislar.comando` vacío; se necesita el ejecutable (p. ej. ["node", "--import", "tsx"])'));
   return new Promise((resolver) => {
-    const p = spawn(cmd, [...flags, hijo, '--hijo', JSON.stringify(opciones)], { cwd: o.raiz, env: process.env, stdio: ['ignore', 'pipe', 'pipe'] });
+    // La entrada del hijo puede ser OTRA (el consumidor): `ISWC_TEST_ENTRY` la pone. Asi el consumidor
+  // registra su motor (SQLite) antes de que el codigo compartido lo use, sin que este lo importe.
+  const entrada = process.env.ISWC_TEST_ENTRY ?? hijo;
+  const p = spawn(cmd, [...flags, entrada, '--hijo', JSON.stringify(opciones)], { cwd: o.raiz, env: process.env, stdio: ['ignore', 'pipe', 'pipe'] });
     // En un objeto: el narrowing de TS no sigue asignaciones hechas dentro de los callbacks.
     const estado: { reporte: ReportePruebas | null } = { reporte: null };
     let resto = '';
@@ -335,7 +338,7 @@ export function lineaReporte(r: ReportePruebas): string {
   return MARCA + JSON.stringify(r);
 }
 
-/** Recorre una carpeta (`tests/`), toma los `*.test.ts` y los corre con `correrPruebas`. */
+/** Recorre una carpeta (`agents/tests/`), toma los `*.test.ts` y los corre con `correrPruebas`. */
 export function correrCarpeta(o: OpcionesCarpeta): Promise<ReportePruebas> {
   const { carpeta, excluir, ...resto } = o;
   return correrPruebas({ ...resto, archivos: archivosDePrueba(carpeta, excluir) });
@@ -372,6 +375,9 @@ export function opcionesDeArgv(argv: string[] = process.argv.slice(2)): Pick<Opc
 function esHijo(): boolean {
   const i = process.argv.indexOf('--hijo');
   if (i < 0 || !process.argv[i + 1] || !process.argv[1]) return false;
+  // Con `ISWC_TEST_ENTRY` la entrada es el envoltorio del consumidor (el que registra su motor):
+  // entonces el hijo es este proceso aunque la entrada no sea este fichero.
+  if (process.env.ISWC_TEST_ENTRY) return true;
   try { return resolve(process.argv[1]) === fileURLToPath(import.meta.url); } catch { return false; }
 }
 

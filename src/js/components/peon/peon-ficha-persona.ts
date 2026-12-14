@@ -8,15 +8,14 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, avisar, html } from '../../base/componente.js';
-import type { PeonFichaPersonaProps } from '../../consts/schemas/componentes/schemas.js';
-import type { PersonaFila, ResultadoPuesto } from '../../consts/schemas/api/schemas.js';
+import type { PeonFichaPersonaProps, PersonaFila, ResultadoPuesto } from '../../consts/schemas.js';
+
 import { api, sesion } from '../../core/api.js';
 import { fecha } from '../../core/catalogos.js';
 import { grupoPestanas } from '../../core/pestanas.js';
 import { bloquePuestoManual } from '../../core/puesto-manual.js';
 import { estadoPuesto, tarjetaPuesto, textoError, valor } from '../../core/ui.js';
 import type { Evento } from './schemas.js';
-
 
 const ACCIONES: Record<string, string> = {
   'persona.registrada': 'Registró a la persona',

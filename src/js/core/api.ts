@@ -15,15 +15,12 @@
  *   Token en `localStorage['peon:token']` y cabecera `Authorization: Bearer <token>` en cada llamada.
  *   La app escucha el evento de ventana `peon:sesion` para repintarse cuando cambia la sesión.
  */
-import { UsuarioSchema } from "../consts/schemas/api/schemas.js";
+import { UsuarioSchema, ZDefModuloSchema } from '../consts/schemas.js';
+import type { Usuario, DefModulo } from '../consts/schemas.js';
 import { API_PUBLICA } from "./config.js";
 import { moduloDe, MODULO_APP } from "./controllers.js";
-import { ZDefModuloSchema } from "../consts/schemas/controllers/schemas.js";
-import type { Usuario } from "../consts/schemas/api/schemas.js";
-import type { DefModulo } from "../consts/schemas/controllers/schemas.js";
+
 import type { ClienteApp } from './schemas.js';
-
-
 
 const CLAVE_TOKEN = "peon:token";
 

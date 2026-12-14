@@ -13,15 +13,14 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, avisar, html } from '../../base/componente.js';
-import type { PeonNoticiaProps } from '../../consts/schemas/componentes/schemas.js';
-import type { Noticia, NoticiaFila } from '../../consts/schemas/api/schemas.js';
+import type { PeonNoticiaProps, Noticia, NoticiaFila } from '../../consts/schemas.js';
+
 import { api, puede } from '../../core/api.js';
 import { tiempoNoticia } from '../../core/noticias.js';
 import { bloqueSocial } from '../../core/social.js';
 import { CATEGORIAS_NOTICIA, fecha } from '../../core/catalogos.js';
 import { pintarMd } from '../../core/md.js';
 import { abrirChat, textoError, valor } from '../../core/ui.js';
-
 
 /** Compartir con el menú del sistema (celular) o copiar el enlace (escritorio). */
 async function compartir(n: Noticia): Promise<void> {

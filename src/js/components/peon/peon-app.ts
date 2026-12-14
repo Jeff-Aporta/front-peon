@@ -21,14 +21,13 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, html } from '../../base/componente.js';
-import type { PeonAppProps } from '../../consts/schemas/componentes/schemas.js';
-import type { Vista } from '../../consts/schemas/api/schemas.js';
+import type { PeonAppProps, Vista } from '../../consts/schemas.js';
+
 import type { MenuSesion } from './schemas.js';
 import { cargarSesion, entrar, escuchar, puede, salir, sesion, usuarioActivo } from '../../core/api.js';
 import { tituloConContador } from '../../core/avisos-navegador.js';
 import { VISTAS, vista } from '../../core/catalogos.js';
 import { MEDIO_ANGOSTO, abrirChat, angosto, textoError, visiblesDe } from '../../core/ui.js';
-
 
 const leer = (k: string): string | null => {
   try {

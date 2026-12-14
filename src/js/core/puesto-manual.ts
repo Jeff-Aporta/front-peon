@@ -25,11 +25,8 @@ import {
 } from "./puestos.js";
 import type { PuestoOficial } from "./schemas.js";
 import { valor } from "./ui.js";
-import type {
-  PuestoCatalogo,
-  PuestoMunicipio,
-} from "../consts/schemas/api/schemas.js";
-import type { PuestoManual } from "../consts/schemas/api/schemas.js";
+import type { PuestoCatalogo, PuestoMunicipio, PuestoManual } from '../consts/schemas.js';
+
 import type { BloquePuestoManual, Combo } from "./schemas.js";
 
 export type { PuestoManual };

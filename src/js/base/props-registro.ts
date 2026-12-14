@@ -2,11 +2,11 @@
 /**
  * props-registro.ts — qué claves de `.props` reconoce cada tag. Lo que no está aquí se avisa.
  *
- * Al crear un componente con `props`: su schema va en `consts/schemas/componentes.schemas.ts` y se
+ * Al crear un componente con `props`: su schema va en `consts/schemas.ts` y se
  * registra AQUÍ con una línea. Todo setter de `props` pasa por `revisarProps`.
  */
 import { avisarPropsNoIdentificadas, clavesDe, instalarVigilanciaAtributos } from './zod.js';
-import { PeonAccesoPropsSchema, PeonAppPropsSchema, PeonCampanaPropsSchema, PeonChatPropsSchema, PeonFichaPersonaPropsSchema, PeonNoticiaPropsSchema, VistaPropsSchema } from '../consts/schemas/componentes/schemas.js';
+import { PeonAccesoPropsSchema, PeonAppPropsSchema, PeonCampanaPropsSchema, PeonChatPropsSchema, PeonFichaPersonaPropsSchema, PeonNoticiaPropsSchema, VistaPropsSchema } from '../consts/schemas.js';
 import { VIEW_TAGS } from '../kit-tags.js';
 
 const MAPA = new Map<string, ReadonlySet<string>>();

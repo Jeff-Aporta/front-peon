@@ -12,14 +12,13 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, avisar, html } from '../../../src/js/base/componente.js';
-import type { VistaProps } from '../../../src/js/consts/schemas/componentes/schemas.js';
-import type { PerfilAdmin } from '../../../src/js/consts/schemas/api/schemas.js';
+import type { VistaProps, PerfilAdmin } from '../../../src/js/consts/schemas.js';
+
 import { api, puede, sesion } from '../../../src/js/core/api.js';
 import { PERMISOS_TEXTO, ROLES, fecha } from '../../../src/js/core/catalogos.js';
 import { grupoPestanas } from '../../../src/js/core/pestanas.js';
 import { copiar, textoError, valor } from '../../../src/js/core/ui.js';
 import type { Captcha, Creado, Evento, Mensaje } from './schemas.js';
-
 
 const cargando = () => html`<iswc-empty-state estado="cargando"></iswc-empty-state>`;
 const fallo = (e: unknown) => html`<iswc-callout color="danger">${textoError(e)}</iswc-callout>`;
