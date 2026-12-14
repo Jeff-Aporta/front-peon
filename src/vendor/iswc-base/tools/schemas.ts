@@ -1,4 +1,4 @@
-// @vendor is-webcomponents@09c03466c68fe6b57255eee086aca5759cfc73ac dist/cdn/vendor-distributions/shared/schemas.ts
+// @vendor is-webcomponents@98749424976db2982553b4ffde37e7f9519c5d9b dist/cdn/vendor-distributions/shared/schemas.ts
 // No editar: se cambia en el kit y se descarga con `deno task vendor:iswc`.
 // @vendor 2026-10-14T01:16:34.698Z Jeff-Aporta/is-webcomponents@main src/vendor-distributions/shared/schemas.ts
 // @doc https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/src/vendor-distributions/README.md
@@ -21,7 +21,7 @@
  * (esta cabecera) siempre se conserva.
  *
  * Perfil: shared. Vendor: `dist/cdn/vendor-distributions/shared/schemas.ts` → carpeta `ISU/` del consumidor (`tools/vendor.ts`, pin por fecha ISO; podado por secciones). Sin imports relativos.
- * Skill: skills/iswc-foundation/references/05-zod-y-tipos.md
+ * Skill: agents/skills/iswc-foundation/references/05-zod-y-tipos.md
  * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/src/vendor-distributions/README.md
  */
 
@@ -111,11 +111,11 @@ export interface TOpcionesResolver {
 export type TCodigoObj = "consulta" | "no-existe" | "varios" | "ninguno" | "ref" | "ciclo" | "carga";
 // ===== @fin obj =====
 
-// ===== @seccion test-cooldown =====
+// ===== @seccion test-cooldown [requiere: salud-sqlite] =====
 /**
  * Contratos del cooldown de tests y de la cola estándar (`test-cooldown.ts`), y del cooldown de llaves
  * de los jueces (mismo sistema, misma convención `-1`).
- * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/skills/iswc-foundation/references/07-pruebas-y-gate.md
+ * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/agents/skills/iswc-foundation/references/07-pruebas-y-gate.md
  */
 
 export interface TestCooldownEntry {
@@ -190,6 +190,56 @@ export interface EstadoLlave {
 }
 // ===== @fin test-cooldown =====
 
+// ===== @seccion salud-sqlite [requiere: nada] =====
+/** Resultado de migrar los cooldowns del JSON legacy al SQLite de logs. */
+export interface ResultadoMigracionCooldown {
+  /** Cuántos cooldowns vigentes se importaron. */
+  importados: number;
+  /** Cuántos se omitieron (vencidos o inválidos). */
+  omitidos: number;
+  /** Las claves importadas. */
+  rutas: string[];
+}
+
+/** La entrada del cooldown legacy (JSON): lo que hace falta para migrarla. */
+export interface EntradaCooldownLegacy {
+  durationMs?: number;
+  okAt?: number | null;
+  until: number;
+  cooldownMin?: number;
+  failAt?: number | null;
+}
+
+/** Los valores que una sentencia SQLite puede leer o escribir. */
+export type TSqliteValor = null | number | bigint | string | Uint8Array;
+
+/** Una sentencia preparada (la parte que usa el kit). */
+export interface TSqliteSentencia {
+  all(...params: TSqliteValor[]): Record<string, TSqliteValor>[];
+  get(...params: TSqliteValor[]): Record<string, TSqliteValor> | undefined;
+  run(...params: TSqliteValor[]): { changes: number | bigint; lastInsertRowid: number | bigint };
+}
+
+/** La base de datos SQLite (la parte que usa el kit). */
+export interface TSqliteDb {
+  exec(sql: string): void;
+  prepare(sql: string): TSqliteSentencia;
+  close(): void;
+}
+
+/** Como se abre la base SQLite (la pone el consumidor: Node 22.5+ o Deno 2.2+). */
+export type TAbrirSqlite = (rutaSqlite: string) => TSqliteDb;
+
+declare global {
+  /**
+   * El motor SQLite del consumidor. Lo registra el guion de arranque (`prueba-hijo.ts`) ANTES de
+   * importar el runner: el codigo compartido NO importa `node:sqlite` (para que el typecheck de
+   * un consumidor con muchos modulos no se rompa) y usa este global.
+   */
+  var __iswcAbrirSqlite: TAbrirSqlite | undefined;
+}
+// ===== @fin salud-sqlite =====
+
 // ===== @seccion deno-test [requiere: test-cooldown] =====
 /** Contratos de `deno-test.ts` (`deno test` por archivo con cola + cooldown). */
 export interface DenoTestOptions {
@@ -213,10 +263,10 @@ export interface DenoTestOptions {
  * Contratos del sistema común de pruebas (`pruebas.ts`), compartido por las apps del kit (ISS en Node,
  * ISW en Deno).
  *
- * Convención de las apps: TODAS las pruebas viven en una carpeta `tests/`; cada archivo `*.test.ts`
+ * Convención de las apps: TODAS las pruebas viven en una carpeta `agents/tests/`; cada archivo `*.test.ts`
  * exporta por defecto su LISTA de pruebas (como un patch exporta su lista de operaciones). El runner
  * recorre la carpeta, importa cada archivo y corre sus pruebas una por una, con cooldown, en orden.
- * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/skills/iswc-foundation/references/07-pruebas-y-gate.md
+ * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/agents/skills/iswc-foundation/references/07-pruebas-y-gate.md
  */
 
 /** `what` = contrato observable (caja negra); `how` = detalle de implementación. */
@@ -304,7 +354,7 @@ export interface OpcionesCorrida {
   categoria?: CategoriaPrueba;
   /** Desactiva el cooldown (corre todo y no registra). */
   sinCooldown?: boolean;
-  /** Ruta del JSON de cooldown. Default `.tmp/test-cooldown.json` de la raíz. */
+  /** Ruta de la base de cooldown (SQLite de logs; un `.json` usa la memoria legacy). Default `.tmp/test-cooldown.sqlite`. */
   cooldownDb?: string;
   /**
    * Reintentos de una prueba roja antes de darla por roja (default 1; `TEST_REINTENTOS` lo cambia).
@@ -354,7 +404,7 @@ export type OpcionesHijo = Omit<OpcionesCorrida, 'archivos' | 'aislar' | 'import
  * Contratos de la pila de proveedores LLM OpenAI-compatible (`proveedores-llm.ts`): proveedor, archivo
  * de llaves, sonda, cache del barrido y elección. La usan los jueces (`jueces.ts`) y el controlador de
  * Stagehand (`client/testing/stagehand.ts`).
- * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/skills/iswc-foundation/references/11-stagehand.md
+ * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/agents/skills/iswc-foundation/references/11-stagehand.md
  */
 
 /** Proveedor LLM OpenAI-compatible: `POST {baseUrl}/chat/completions` con `Bearer apiKey`. */
@@ -434,7 +484,7 @@ export interface EleccionProveedor {
  * Contratos de los jueces opcionales de las pruebas: JEV (TypeSafe, preguntas sí/no, de opción y de
  * escala sobre un texto) y un juez LLM (chat OpenAI-compatible). `jueces.ts` usa además
  * `ZArchivoProveedores`/`ZProveedorLlm` (sección `proveedores-llm`) y el cooldown de llaves.
- * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/skills/iswc-foundation/references/12-jueces.md
+ * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/agents/skills/iswc-foundation/references/12-jueces.md
  */
 
 /** Entrada `jev` del archivo de llaves. */
@@ -495,7 +545,7 @@ export interface ContextoCapa {
 /**
  * Contratos del juez semántico determinista (`semantica.ts`): embeddings locales con
  * `multilingual-e5-base` vía `@huggingface/transformers` (devDependency del consumidor; nunca descarga).
- * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/skills/iswc-foundation/references/12-jueces.md
+ * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/agents/skills/iswc-foundation/references/12-jueces.md
  */
 
 /** Dónde está el modelo en el equipo (cache de Hugging Face o `TEST_E5_MODEL_DIR`). */
@@ -535,7 +585,7 @@ export interface ResultadoMasCercana {
 // ===== @seccion sync-entregable =====
 /**
  * Contratos del sync común `_experimental` -> `_entregable` (`sync-entregable.ts`).
- * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/skills/iswc-foundation/references/08-sync-entregable.md
+ * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/agents/skills/iswc-foundation/references/08-sync-entregable.md
  */
 
 /**
@@ -632,7 +682,7 @@ export interface ResumenSync {
  * describe en un JSON qué archivos del kit trae y dónde los deposita; `vendor.ts` lo lee y actualiza
  * cada archivo por PIN DE FECHA ISO: gana la fuente más reciente (checkout local del kit o su HEAD
  * remoto) y solo se escribe si es más nueva que la copia actual.
- * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/skills/iswc-foundation/references/06-pines-y-vendor.md
+ * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/agents/skills/iswc-foundation/references/06-pines-y-vendor.md
  */
 
 /**
@@ -648,9 +698,9 @@ export type TPerfilVendor = z.infer<typeof ZPerfilVendor>;
 
 /** Un ALTA: archivo (o carpeta) del repo que el consumidor aún no tiene. Una vez bajado, se mantiene por su cabecera. */
 export const ZArchivoVendor = z.object({
-  /** Ruta en el repo (p. ej. `dist/cdn/vendor-distributions/shared/lib/obj.ts` o `skills/iswc-foundation`). */
+  /** Ruta en el repo (p. ej. `dist/cdn/vendor-distributions/shared/lib/obj.ts` o `agents/skills/iswc-foundation`). */
   desde: z.string().min(1),
-  /** Ruta en el consumidor, relativa a `raiz` (p. ej. `src/sources/000 Base/ISU/obj.ts` o `skills/iswc-foundation`). */
+  /** Ruta en el consumidor, relativa a `raiz` (p. ej. `src/sources/000 Base/ISU/obj.ts` o `agents/skills/iswc-foundation`). */
   hacia: z.string().min(1),
   /** Documentación del archivo en el repo (va como `@doc` en la cabecera). */
   doc: z.string().min(1).optional(),
@@ -763,7 +813,7 @@ export interface TResultadoVendor {
  * Contratos del controlador de Stagehand (`client/testing/stagehand.ts`): generador para
  * `Stagehand.create({ model: { generate } })` y destino de pruebas por protocolo. Los de la pila de
  * proveedores LLM están en la sección `proveedores-llm` (el módulo los reexporta).
- * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/skills/iswc-foundation/references/11-stagehand.md
+ * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/agents/skills/iswc-foundation/references/11-stagehand.md
  */
 
 /** Bloque de contenido que Stagehand pasa en `messages[].content`. */
@@ -894,7 +944,7 @@ export interface ContextoStagehand<Id extends string = string> {
  * Contratos (Zod) de la herramienta que baja los íconos de una app (`download-iconify.ts`). Sin mapa
  * (Jeff, 2026-10-13): los SVG van a `<salida>/iconify/<set>/<n>.svg` y `<iswc-icon>` los pide a la web
  * publicada de la app (`<html data-icons>`, `initApp({ icons })`), luego a la API.
- * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/skills/iswc-foundation/references/10-iconos.md
+ * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/agents/skills/iswc-foundation/references/10-iconos.md
  */
 
 /** Id Iconify `set:nombre` (minúsculas, dígitos y guiones; `_` solo en el nombre). */
@@ -986,10 +1036,12 @@ export type SyntheticDiagramJob = {
    * un valor que no existe hace fallar el render con el error (ver `RefObj.resolver`).
    */
   payloadBase?: string;
-  /** Atributos del host (`theme="iswc-cd"`, `min-gap="72"`…). */
+  /** Atributos del host (`theme="paradigm-cd"`, `min-gap="72"`…). */
   attrs?: HostAttrs;
   /** CSS extra en el documento (opcional). */
   css?: string;
+  /** Import map de la página host: para componentes de PLUGIN, que importan el kit por alias (`@jeff-aporta/iswc-base/`, `zod`…). */
+  importMap?: Record<string, string>;
 };
 
 /** Job sobre una página ya existente (HTML del ISS, preview, etc.). */
@@ -1061,7 +1113,7 @@ export type RenderElementHandle = {
 
 // ===== @seccion render-lab [requiere: render-diagram] =====
 /**
- * Tipos de los labs de render (`client/tools/render-lab.ts`).
+ * Tipos del render por lotes (`client/tools/render-lab.ts`).
  * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/src/cdn/loader.md
  */
 
@@ -1108,7 +1160,7 @@ export type OpcionesLab = Partial<Omit<RenderDiagramOptions, 'chromium' | 'serve
  * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/src/cdn/loader.md
  */
 
-/** Editable `<slug>.json` de la carpeta de diagramas (el mismo formato en ISS, ISW y los labs). */
+/** Editable `<slug>.json` de la carpeta de diagramas (el mismo formato en ISS e ISW). */
 export const EditableLoteSchema = z.object({
   /** Nombre de salida; por defecto el del archivo sin `.json`. */
   slug: z.string().optional(),
@@ -1119,6 +1171,8 @@ export const EditableLoteSchema = z.object({
   /** Módulo relativo a `<kit>/dist/cdn/` (`diagrams/flowchart.min.mjs`). */
   script: z.string(),
   attrs: z.record(z.string(), z.string()).optional(),
+  /** Import map de la página host (componentes de plugin: alias del kit y `zod`). */
+  importMap: z.record(z.string(), z.string()).optional(),
   /** Payload declarativo; puede llevar referencias `{ path, query, actions }` relativas al editable. */
   payload: z.unknown(),
   oficial: z.boolean().optional(),
@@ -1253,3 +1307,32 @@ export interface RenderShellMeta {
   headExtra?: string;
 }
 // ===== @fin render-shell =====
+
+// ===== @seccion demo-compartida =====
+/**
+ * Contratos del guardián de la demo compartida (`demo-compartida.ts`): la demo de una app tiene que
+ * estar armada con los componentes del kit y su catálogo tiene que cubrir sus componentes.
+ * Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/agents/skills/iswc-foundation/references/17-demo-compartida.md
+ */
+
+/** Qué mira el guardián de la demo compartida. */
+export interface OpcionesVerificarDemo {
+  /** Raíz de la app. */
+  raiz: string;
+  /** HTML de la demo (por defecto `view/demo/index.html`). */
+  html?: string;
+  /** Catálogo de la demo (por defecto `view/demo/manifest.json`). */
+  manifest?: string;
+  /** Módulo con el registro de tags (por defecto `src/js/kit-tags.ts`). */
+  registro?: string;
+}
+
+/** Lo que devuelve el guardián: fallas (rojo), avisos (informativos) y los tags sin demo. */
+export interface ResultadoVerificarDemo {
+  ok: boolean;
+  fallas: string[];
+  avisos: string[];
+  /** Tags registrados que no están en el catálogo (detalle de W-DEMO-03). */
+  faltantes: string[];
+}
+// ===== @fin demo-compartida =====

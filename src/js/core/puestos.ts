@@ -15,14 +15,8 @@ import { z } from "../base/zod.js";
 import type { DatosPuesto, PuestoOficial } from './schemas.js';
 
 import { api } from "./api.js";
-import {
-  PuestoCatalogoSchema,
-  PuestoMunicipioSchema,
-} from "../consts/schemas/api/schemas.js";
-import type {
-  PuestoCatalogo,
-  PuestoMunicipio,
-} from "../consts/schemas/api/schemas.js";
+import { PuestoCatalogoSchema, PuestoMunicipioSchema } from '../consts/schemas.js';
+import type { PuestoCatalogo, PuestoMunicipio } from '../consts/schemas.js';
 
 /** Quita tildes, mayúsculas y signos: para comparar nombres de puesto («Café» = «cafe»). */
 export function normalizar(texto: string): string {

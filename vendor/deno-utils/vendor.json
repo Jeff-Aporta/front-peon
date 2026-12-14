@@ -1,0 +1,13 @@
+{
+  "repo": "Jeff-Aporta/deno-utils",
+  "sha": "6d23b28c6b0793446ad641e262a9498e27037fce",
+  "modulos": [
+    "ficheros",
+    "reintentos"
+  ],
+  "actualizado": "2026-12-04",
+  "ficheros": [
+    "ficheros/atomico.mjs",
+    "reintentos/reintentar.mjs"
+  ]
+}

@@ -20,8 +20,8 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, avisar, html } from '../../base/componente.js';
-import type { PeonChatProps } from '../../consts/schemas/componentes/schemas.js';
-import type { ContextoChat, Noticia } from '../../consts/schemas/api/schemas.js';
+import type { PeonChatProps, ContextoChat, Noticia } from '../../consts/schemas.js';
+
 import { api, baseApi, escuchar, puede, sesion } from '../../core/api.js';
 import { HERRAMIENTAS_CHAT, fecha } from '../../core/catalogos.js';
 import { pintarMd, tituloDe } from '../../core/md.js';
@@ -30,7 +30,6 @@ import { leerPuesto, textoDeImagen } from '../../core/puesto-texto.js';
 import { abrirNoticia, textoError } from '../../core/ui.js';
 import { Dictado, escucharVoz } from '../../core/voz.js';
 import type { Adjunto, Grabadora, Hilo, Linea, Pendiente, Widget } from './schemas.js';
-
 
 /** Hilo de un contexto: noticia → «noticia:<id>», pantalla → «pagina:<slug>», sin contexto → «general». */
 export function hiloDe(c: ContextoChat | null): { clave: string; titulo: string } {

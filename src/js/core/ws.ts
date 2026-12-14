@@ -12,7 +12,7 @@
  * El cliente es de la app: el front no vendoriza el de DER (lo que consume de DER son los controllers que sirve su
  * API, por `GET /api/public-controllers`; ver `core/controllers.ts`).
  */
-import { ZAvisoSchema } from "../consts/schemas/ws/schemas.js";
+import { ZAvisoSchema } from '../consts/schemas.js';
 import { elegirServidor, sesion } from "./api.js";
 import type { ClienteSocket, OpcionesCliente } from "./schemas.js";
 

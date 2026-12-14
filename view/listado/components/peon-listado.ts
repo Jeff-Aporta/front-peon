@@ -7,14 +7,13 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, html } from '../../../src/js/base/componente.js';
-import type { VistaProps } from '../../../src/js/consts/schemas/componentes/schemas.js';
-import type { PersonaFila, Puesto } from '../../../src/js/consts/schemas/api/schemas.js';
+import type { VistaProps, PersonaFila, Puesto } from '../../../src/js/consts/schemas.js';
+
 import { api } from '../../../src/js/core/api.js';
 import { ESTADOS, fecha } from '../../../src/js/core/catalogos.js';
 import { grupoPestanas } from '../../../src/js/core/pestanas.js';
 import { abrirFicha, textoError, valor } from '../../../src/js/core/ui.js';
 import type { Grid } from './schemas.js';
-
 
 class PeonListado extends Componente<VistaProps> {
   static tag = 'peon-listado';

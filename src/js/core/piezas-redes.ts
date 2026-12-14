@@ -13,7 +13,7 @@
  * medio no deja leerse (CORS), la pieza usa la foto oficial del candidato.
  */
 import { avisar, html } from '../base/componente.js';
-import type { NoticiaFila } from '../consts/schemas/api/schemas.js';
+import type { NoticiaFila } from '../consts/schemas.js';
 import type { DatosPieza, FormatoPieza, Plantilla } from './schemas.js';
 import { api } from './api.js';
 import { CAMPANA } from './config.js';

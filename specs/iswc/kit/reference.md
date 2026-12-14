@@ -1,5 +1,11 @@
-<!-- Copia de skills/iswc-base/reference.md del kit Jeff-Aporta/is-webcomponents@09c03466c68fe6b57255eee086aca5759cfc73ac. No editar: se refresca con `deno task vendor:iswc`. -->
-<!-- @vendor 2026-10-13T14:13:48.240Z Jeff-Aporta/is-webcomponents@main skills/iswc-base/reference.md -->
+<!-- Copia de agents/skills/iswc-base/reference.md del kit Jeff-Aporta/is-webcomponents@98749424976db2982553b4ffde37e7f9519c5d9b. No editar: se refresca con `deno task vendor:iswc`. -->
+---
+title: Intención → componente is-
+tags: [iswc-base, skills]
+aliases: [reference]
+---
+
+<!-- @vendor 2026-10-13T14:13:48.240Z Jeff-Aporta/is-webcomponents@main agents/skills/iswc-base/reference.md -->
 # Intención → componente is-*
 
 Usar este mapa al elegir tag. API exacta: MD del módulo en el repo.
@@ -12,6 +18,8 @@ Usar este mapa al elegir tag. API exacta: MD del módulo en el repo.
 | Grupo de acciones | `iswc-button-group` | flex + botones sueltos |
 | Copiar al portapapeles | `iswc-copy-button` | `navigator.clipboard` + UI propia |
 | Menú de comandos | `iswc-dropdown` + `iswc-dropdown-item` | menú CSS casero |
+| Menú que se adapta a la pantalla (hoja inferior en móvil, desplegable o modal en escritorio) | `iswc-opciones` + `iswc-opcion` | decidir el overlay a mano |
+| Confirmación (sí/no) con el estilo del kit | `confirmar()` de `iswc-opciones` | `window.confirm()` |
 | FAB | `iswc-fab` | botón fixed custom |
 | Texto corto / largo | `iswc-input` / `iswc-textarea` | `<input>` / `<textarea>` nativos |
 | Select simple | `iswc-select` | `<select>` estilado |
@@ -55,7 +63,7 @@ Usar este mapa al elegir tag. API exacta: MD del módulo en el repo.
 | Formato fecha/número/bytes | `iswc-format-*` / `iswc-relative-time` | Intl wrappers propios |
 | Form Acme | `iswc-form` (+ json2html/html2json) | form React |
 | Toolbar de acciones ISP | `iswc-flex-options` | flex de botones nativos / reinventar FlexOptions |
-| Tools hover ancladas | `iswc-float-card` | `display:none` + recrear DOM; `iswc-floating` interno; `iswc-popover` (es click) |
+| Tools hover ancladas | `iswc-popover` | `display:none` + recrear DOM; `iswc-floating` interno; `iswc-popover` (es click) |
 | Título / texto ISP | `iswc-heading` / `iswc-text` | typography casera en apps ISP |
 | Superficie contenido | `iswc-card` | card div |
 | Colapsable | `iswc-details` | accordion casero |
@@ -79,7 +87,7 @@ Escala: subir `font-size` del contexto o del host.
 
 ## Patrón wrapper de dominio
 
-Para código **externo al kit**, tras cargar `all.min.js` (incluye `helpers/ui`), usa `IswcUi` / `Ui` (`adoptCss` es compatibilidad: enlaza el `.css` hermano; los componentes del kit usan el molde `IswcElement` con `static css`, ver `specs/componentes.md`):
+Para código **externo al kit**, tras cargar `all.min.js` (incluye `helpers/ui`), usa `IswcUi` / `Ui` (`adoptCss` es compatibilidad: enlaza el `.css` hermano; los componentes del kit usan el molde `IswcElement` con `static css`, ver `agents/specs/componentes.md`):
 
 ```js
 const { html, adoptCss, define, jsonScript } = IswcUi;

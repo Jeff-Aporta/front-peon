@@ -1,7 +1,7 @@
-// @vendor is-webcomponents@09c03466c68fe6b57255eee086aca5759cfc73ac dist/cdn/vendor-distributions/shared/tools/pin-update.mjs
+// @vendor is-webcomponents@98749424976db2982553b4ffde37e7f9519c5d9b dist/cdn/vendor-distributions/shared/tools/pin-update.mjs
 // No editar: se cambia en el kit y se descarga con `deno task vendor:iswc`.
 // @vendor 2026-10-13T21:34:50.004Z Jeff-Aporta/is-webcomponents@main src/vendor-distributions/shared/tools/pin-update.mjs
-// @doc https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/skills/iswc-foundation/references/06-pines-y-vendor.md
+// @doc https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/agents/skills/iswc-foundation/references/06-pines-y-vendor.md
 // pin-update.mjs — Protocolo de actualización y verificación de pines CDN, del lado del CONSUMIDOR.
 //
 // Regla (WT-2026-10-07, Jeff): el kit NO escribe en los consumidores. Cada consumidor
@@ -38,7 +38,7 @@
 //
 // Extensión (plan D2, F3): al re-pinear, `<ruta>.min.js` → `<ruta>.min.mjs` dentro de las URL del kit (jsDelivr,
 // githack y Pages bajo `dist/cdn/`, y el alias `@jeff-aporta/iswc-base/`) solo para módulos del kit: `core/`, `lib/` y
-// `<categoría>/<tag>`. Nunca terceros, `*.classic.js`, `*.preview.min.js` ni `vendor-distributions/`, `skills/`, `build/`.
+// `<categoría>/<tag>`. Nunca terceros, `*.classic.js`, `*.preview.min.js` ni `vendor-distributions/`, `agents/skills/`, `build/`.
 //
 // Rutas runtime: las rutas `*.min.js` del kit armadas en código (`new URL('preview/x.min.js', L.selfBase)`) no son URL
 // estáticas y no se reescriben; la salida las AVISA como `archivo:línea` (sugiere `.min.mjs`). No cambian el código de salida.
@@ -52,8 +52,8 @@
 //         `ultimo`; nada se tocó).
 //
 // Perfil: shared. Vendor: NO se vendoriza: `vendor.ts` lo llama como función (inlineado en su bundle); a mano, el bundle `deno run -A --reload=https://raw.githubusercontent.com/Jeff-Aporta/is-webcomponents/ https://raw.githubusercontent.com/Jeff-Aporta/is-webcomponents/main/dist/cdn/vendor-distributions/shared/tools/pin-update.mjs`. Sin imports relativos.
-// Skill: skills/iswc-foundation/references/06-pines-y-vendor.md
-// Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/skills/iswc-foundation/references/06-pines-y-vendor.md
+// Skill: agents/skills/iswc-foundation/references/06-pines-y-vendor.md
+// Doc: https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/agents/skills/iswc-foundation/references/06-pines-y-vendor.md
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { execFileSync } from 'node:child_process';

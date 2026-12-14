@@ -14,8 +14,8 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, avisar, html } from '../../../src/js/base/componente.js';
-import type { VistaProps } from '../../../src/js/consts/schemas/componentes/schemas.js';
-import type { NoticiaFila } from '../../../src/js/consts/schemas/api/schemas.js';
+import type { VistaProps, NoticiaFila } from '../../../src/js/consts/schemas.js';
+
 import { api, puede, sesion } from '../../../src/js/core/api.js';
 
 import { CAMPANA } from '../../../src/js/core/config.js';

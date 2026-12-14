@@ -3,12 +3,11 @@
  * schemas.ts — los CONTRATOS de `core/` (los tipos que usan los módulos de la app).
  *
  * Los tipos viven aquí (y solo aquí): la lógica importa el tipo (`import type { … } from "./schemas.js"`), nunca lo
- * declara. Los que son datos de la API (puestos, personas, noticias) están en `consts/schemas/api/schemas.ts`; aquí
+ * declara. Los que son datos de la API (puestos, personas, noticias) están en `consts/schemas.ts`; aquí
  * están los del núcleo: los bloques que monta la UI, las piezas de red, el socket y los ayudantes.
  */
 
-import type { PuestoManual } from "../consts/schemas/api/schemas.js";
-import type { Cliente, DefModulo } from "../consts/schemas/controllers/schemas.js";
+import type { PuestoManual, Cliente, DefModulo } from '../consts/schemas.js';
 
 // ── puesto-manual.ts ──────────────────────────────────────────────────────────
 

@@ -11,9 +11,8 @@
  * Un componente nuevo entra a la galería solo con su línea en `manifest.json`.
  */
 import { KIT_TAGS, tagsArranque } from '../../../src/js/kit-tags.js';
-import {
-  type ConProps, type ControlDemo, type DefinicionDemo, DefinicionDemoSchema, type LoaderGaleria, ManifestDemoSchema,
-} from '../../../src/js/consts/schemas/demo/schemas.js';
+import { DefinicionDemoSchema, ManifestDemoSchema } from '../../../src/js/consts/schemas.js';
+import type { ConProps, ControlDemo, DefinicionDemo, LoaderGaleria } from '../../../src/js/consts/schemas.js';
 
 const L = (globalThis as { iswcLoader?: LoaderGaleria }).iswcLoader;
 if (!L) throw new Error('galería: falta iswcLoader');
