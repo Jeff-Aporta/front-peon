@@ -186,9 +186,9 @@ export default definirPruebas([
       await entrar();
       // «Ajustes» del menú de sesión: el desplegable del kit, abierto por su disparador.
       await s.page.evaluate(() => {
-        window.__peonClic?.('iswc-button.trigger');
+        window.__peonClic?.('iswc-dropdown:not([hidden]) > iswc-button[slot="trigger"]');
       }, null);
-      await esperar(s.page, () => !!window.__peonDeep?.('iswc-dropdown.menu[open]'), 15_000);
+      await esperar(s.page, () => !!window.__peonDeep?.('iswc-dropdown:not([hidden])[open]'), 15_000);
       await s.page.evaluate(() => {
         window.__peonClic?.('iswc-dropdown-item[value="ajustes"]');
       }, null);
@@ -235,11 +235,11 @@ export default definirPruebas([
       expect('el menú de sesión del cajón está logueado', cajon.logged, String(cajon.logged));
       // Salir: el desplegable del menú de sesión, su «Cerrar sesión».
       await s.page.evaluate(() => {
-        window.__peonClic?.('iswc-button.trigger');
+        window.__peonClic?.('iswc-dropdown:not([hidden]) > iswc-button[slot="trigger"]');
       }, null);
-      await esperar(s.page, () => !!window.__peonDeep?.('iswc-dropdown.menu[open]'), 15_000);
+      await esperar(s.page, () => !!window.__peonDeep?.('iswc-dropdown:not([hidden])[open]'), 15_000);
       await s.page.evaluate(() => {
-        window.__peonClic?.('iswc-dropdown-item.logout');
+        window.__peonClic?.('iswc-dropdown-item[part="logout"]');
       }, null);
       await esperar(s.page, () => !localStorage.getItem('peon:token'), 20_000);
       const salida = await s.page.evaluate(() => {

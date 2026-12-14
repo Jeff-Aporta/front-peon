@@ -1,7 +1,7 @@
-// @contexto INDICE.md · skills/iswc-foundation/SKILL.md
+// @contexto INDICE.md · skills/iswc-foundation/SKILL.md · specs/foundation/80-public-controllers.md
 // controllers-tipos.test.ts — el front consume los controllers que sirve su API (public-controllers).
 //
-//   W-CTRL-01  el front carga los módulos del API con `cargarControllers` (el kit), no con un cliente propio
+//   W-CTRL-01  el front carga los módulos que sirve el API (el manifiesto y el módulo por su URL), no con un cliente propio
 //   W-CTRL-02  los tipos que el front usa son los que sirve el API (los `.d.ts` guardados no están viejos)
 //
 // W-CTRL-02 necesita el API a mano: sin él se salta (no es un fallo del front).

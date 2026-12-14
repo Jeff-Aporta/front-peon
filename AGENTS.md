@@ -42,6 +42,7 @@ deno task sync:entregable    # solo si existe el par _entregable: gate en verde 
 9. Íconos: `<iswc-icon icon="set:nombre">` con el id literal; viven en `assets/` (no se piden a mano a la
    API). Un id armado en ejecución va en `extra` de `assets/dl.js`. Detalle: `10-iconos.md` del estándar.
 10. Hecho = `deno task test:all` en verde.
+11. SIN vendor de DER: los controllers de cliente los carga el API (`GET {api}/public-controllers`, el manifiesto y el módulo ES por su URL con hash). El front no los define ni los copia: sin `vendor/der/`, sin cliente propio y sin importar `@Jeff-Aporta/DER`; el token de sesión lo pone el front. El detector de vendor está en el gate (`deno task detectar:vendor`): detalle en [`specs/foundation/80-public-controllers.md`](specs/foundation/80-public-controllers.md).
 
 ## Layout
 
