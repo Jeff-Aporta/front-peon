@@ -49,6 +49,7 @@
     "kit:skill": "deno run -A scripts/skills/refrescar-kit-skill.mjs",
     "test": "deno task build && deno run -A scripts/gate/test-health.mjs",
     "test:health": "deno run -A scripts/gate/test-health.mjs",
+    "formato": "deno run -A agents/herramientas/check-formato.mjs --repo .",
     "test:e2e": "deno run -A scripts/gate/e2e/run.ts",
     "test:all": "deno run -A scripts/gate/run-test-all.mjs",
     "test:all:halt": "deno run -A scripts/gate/run-test-all.mjs --halt",

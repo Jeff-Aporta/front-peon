@@ -12,23 +12,7 @@ import type { PuestoManual, Cliente, DefModulo } from '../consts/schemas.js';
 // ── puesto-manual.ts ──────────────────────────────────────────────────────────
 
 /** El bloque del puesto escrito a mano: lo que devuelve (el puesto escrito y el código del catálogo). */
-export type BloquePuestoManual = {
-  /** El nodo del bloque (va dentro del shadow del componente que lo usa). */
-  nodo: HTMLElement;
-  /** El puesto escrito (o `null` si no hay nada escrito). */
-  leer(): PuestoManual | null;
-  /** El código del puesto elegido en el catálogo oficial (o `null` si no se eligió ninguno). */
-  leerCodigo(): string | null;
-  /** Limpia lo escrito y lo elegido (se llama tras guardar). */
-  limpiar(): void;
-  /**
-   * Compara lo que hay escrito con el puesto que dice la fuente oficial. Si **no** coincide, deja un aviso con la
-   * ubicación que encontró la Registraduría y un botón «Reemplazar» para dejar el dato oficial.
-   */
-  compararConOficial(oficial: PuestoOficial | null, mesa: string | null): void;
-  /** Escribe el puesto oficial en los campos (reemplaza lo que había) y lo deja elegido del catálogo. */
-  reemplazarPorOficial(oficial: PuestoOficial, mesa: string | null): void;
-};
+export type BloquePuestoManual = { /** El nodo del bloque (va dentro del shadow del componente que lo usa). */ nodo: HTMLElement; /** El puesto escrito (o `null` si no hay nada escrito). */ leer(): PuestoManual | null; /** El código del puesto elegido en el catálogo oficial (o `null` si no se eligió ninguno). */ leerCodigo(): string | null; /** Limpia lo escrito y lo elegido (se llama tras guardar). */ limpiar(): void; /** Compara lo que hay escrito con el puesto que dice la fuente oficial. Si **no** coincide, deja un aviso con la ubicación que encontró la Registraduría y un botón «Reemplazar» para dejar el dato oficial. */ compararConOficial(oficial: PuestoOficial | null, mesa: string | null): void; /** Escribe el puesto oficial en los campos (reemplaza lo que había) y lo deja elegido del catálogo. */ reemplazarPorOficial(oficial: PuestoOficial, mesa: string | null): void; };
 
 /** El autocompletado del kit (`iswc-combobox`): un input con lista. */
 export type Combo = HTMLElement & { value: string; open: boolean };
@@ -55,13 +39,7 @@ export type FormatoBanner = { id: string; titulo: string; ancho: number; alto: n
 export type DatosPuesto = { nombre?: string; municipio?: string };
 
 /** El puesto oficial contra el que se compara lo que escribió la persona (el que dice la página de la Registraduría). */
-export type PuestoOficial = {
-  codigo: string;
-  nombre: string;
-  municipio: string;
-  departamento?: string | null;
-  direccion?: string | null;
-};
+export type PuestoOficial = { codigo: string; nombre: string; municipio: string; departamento?: string | null; direccion?: string | null; };
 
 // ── carrusel.ts ───────────────────────────────────────────────────────────────
 
@@ -71,24 +49,10 @@ export type Seccion = { id: string; titulo: string; icono: string; texto?: strin
 // ── ws.ts ─────────────────────────────────────────────────────────────────────
 
 /** El cliente del socket: los avisos que oyen, y si está conectado. */
-export type ClienteSocket = {
-  alRecibir(tipo: string, fn: (datos: Record<string, unknown>) => void): () => void;
-  pedir(datos: Record<string, unknown>): void;
-  cerrar(): void;
-  readonly conectado: boolean;
-};
+export type ClienteSocket = { alRecibir(tipo: string, fn: (datos: Record<string, unknown>) => void): () => void; pedir(datos: Record<string, unknown>): void; cerrar(): void; readonly conectado: boolean; };
 
 /** Lo que el cliente necesita para conectar. */
-export type OpcionesCliente = {
-  /** La URL del socket (`ws://` o `wss://`). */
-  url: string;
-  /** Token de sesion: va en la query porque el navegador no puede mandar cabeceras en un WebSocket. */
-  token: string;
-  /** Se llama cuando el socket se abre. */
-  alAbrir?: (() => void) | undefined;
-  /** Se llama cuando se pierde la conexion. */
-  alCerrar?: (() => void) | undefined;
-};
+export type OpcionesCliente = { /** La URL del socket (`ws://` o `wss://`). */ url: string; /** Token de sesion: va en la query porque el navegador no puede mandar cabeceras en un WebSocket. */ token: string; /** Se llama cuando el socket se abre. */ alAbrir?: (() => void) | undefined; /** Se llama cuando se pierde la conexion. */ alCerrar?: (() => void) | undefined; };
 
 // ── pestanas.ts ───────────────────────────────────────────────────────────────
 
@@ -134,8 +98,5 @@ export type ModuloApp = typeof import("@peon/peon");
 // ── puesto-texto.ts ───────────────────────────────────────────────────────────
 
 /** El reconocedor de texto (la imagen): recibe la foto y el idioma y devuelve el texto leído. */
-export type Reconocer = (
-  img: File,
-  idioma: string,
-) => Promise<{ data: { text: string } }>;
+export type Reconocer = (img: File, idioma: string) => Promise<{ data: { text: string } }>;
 

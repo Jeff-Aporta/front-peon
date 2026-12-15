@@ -23,6 +23,7 @@ const ENTRADAS = ['src', 'view', 'deno.json', 'scripts/build'];
 const pasos = [
   { id: 'build', label: 'build', cmd: 'deno', args: ['task', 'build'], entradas: ENTRADAS },
   { id: 'check', label: 'check', cmd: 'deno', args: ['task', 'check'], entradas: [...ENTRADAS, 'tests'] },
+  { id: 'formato', label: 'formato', cmd: 'deno', args: ['task', 'formato'], entradas: [...ENTRADAS, 'tests', 'agents/herramientas'] },
   { id: 'pin', label: 'pin', cmd: 'deno', args: ['task', 'pin'], entradas: ['index.html', 'src', 'view', 'deno.json'] },
   { id: 'test:health', label: 'test:health', cmd: 'deno', args: ['run', '-A', 'scripts/gate/test-health.mjs'], cooldown: false },
   { id: 'test:e2e', label: 'test:e2e', cmd: 'deno', args: ['run', '-A', 'scripts/gate/e2e/run.ts'], cooldown: false },

@@ -23,10 +23,13 @@ export function tiempoNoticia(iso: string | null | undefined): string {
   return new Date(t).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-/** Abrir una noticia: la de tipo «enlace» va a la original (pestaña nueva); las demás, al cajón de lectura. */
+/** Abrir una noticia: la de tipo «enlace» va a la original (pestaña nueva), las demás, al cajón de lectura. */
 export function abrirNoticiaFila(n: NoticiaFila): void {
-  if (n.tipo === 'enlace' && n.enlace_original) window.open(n.enlace_original, '_blank', 'noopener,noreferrer');
-  else abrirNoticia(n.id);
+  if (n.tipo === 'enlace' && n.enlace_original) {
+    window.open(n.enlace_original, '_blank', 'noopener,noreferrer');
+  } else {
+    abrirNoticia(n.id);
+  }
 }
 
 /** Fuente visible: la del medio original (adaptadas y enlaces) o la campaña. */
