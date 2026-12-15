@@ -1,49 +1,61 @@
-// @contexto HANDOFF.md §2b punto 5 · PROMPT-CLAUDE.md §4 (vista 9) · PLAN Fase 5b
+// @contexto specs/foundation/30-asistente-y-plugin.md · D:/VPS/specs/ecosistema-plugins-crm.md (F5)
 /**
- * <peon-chat> — chat con el VPS REUTILIZABLE (transversal): lo usa la vista «Chat con el VPS», el cajón que se abre
- * desde cualquier pantalla (`abrirChat()` en core/ui.ts) y quien lo quiera embebido.
+ * <peon-asistente> — el chat con el asistente de la campaña, sobre los componentes `crm-chat-*` del CRM.
  *
- *   props.contexto  qué se cita: { tipo: 'noticia', id, titulo, fragmento } (desde el menú contextual de una noticia)
- *                   o { tipo: 'pantalla', pantalla }. Se ve como una ficha sobre el campo y viaja al VPS aparte.
- *   props.compacto  versión de cajón: herramientas en una fila desplazable, sin recomendaciones grandes.
- *   borrador(t)     deja un texto listo en el campo (Inicio y las herramientas lo usan).
+ * FASE F5 DEL PLAN DE PLUGINS: peon deja su chat propio. La superficie de la conversación (cabecera,
+ * burbujas y compositor) la pone el CRM, cargado como PLUGIN del loader de iswc-base (`core/plugin-crm.ts`:
+ * repo `Jeff-Aporta/crm`, SHA fijo, prefijo `crm-`, sin rutas locales). El modo `cliente` del CRM es
+ * justo el modo «una app monta la pieza suelta»: entra por `props.mensajes` y sale por eventos
+ * (`crm-chat-enviar`, `crm-chat-nota-grabada`, `crm-chat-citar`).
  *
- *   Herramientas (estilo NotebookLM), adjuntos (máx. 4 × 8 MB, clip o arrastrar), y VOZ:
- *     · Nota de voz: `<iswc-media-recorder source="mic">` del kit graba (audio/webm → adjunto) y, si el navegador
- *       trae la Web Speech API, se transcribe a la vez (es-CO): archivo + voz + transcripción viajan al VPS.
- *   Diseño de WhatsApp: clip (archivo) a la izquierda · campo con cámara (imagen o foto) · botón redondo que es
- *   micrófono con el campo vacío y enviar cuando hay algo. Arrastrar archivos al chat los adjunta. Sin rótulos:
- *   solo `title`/`aria-label`.
- *   Respuestas del VPS en Markdown (md-lite + md-hydrate del kit, saneado). Con `publicar_noticias`: «Guardar como
- *   noticia» y, si se citó una noticia, «Aplicar a la noticia» (reemplaza el fragmento citado). En vivo por SSE `chat`.
+ * LO QUE SIGUE SIENDO DE PEON (el comportamiento del asistente): el hilo y su lista, la búsqueda, la barra
+ * de herramientas según el contexto, el panel del «Puesto» de la Registraduría, la cita de la noticia, el
+ * envío al VPS por la API de peon, las respuestas en vivo (SSE), el Markdown, los widgets de «grilling» y
+ * las acciones de noticia («Guardar como noticia», «Aplicar a la noticia»).
+ *
+ * DEGRADACIÓN: el repo del CRM es privado y hoy no hay un origen público que sirva su `dist/cdn/`, así que
+ * el plugin puede no llegar. Si no llega, el chat se pinta con la superficie PROPIA (la misma de siempre:
+ * Markdown, widgets y acciones) y el asistente sigue funcionando igual. Cuando el CRM publique su
+ * `dist/cdn/` en un origen accesible, la misma pieza aparece sin tocar el código del host.
+ *
+ * «REPORTAR UN ERROR»: el botón de la cabecera (y la acción de cada respuesta del asistente) manda el
+ * problema al plugin `errores` de DER por la API de peon (`core/errores.ts`). Con sesión (JWT) no hay
+ * cooldown: el límite de 5 por minuto es solo de los reportes anónimos.
  */
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, avisar, html } from '../../base/componente.js';
-import type { PeonChatProps, ContextoChat, Noticia } from '../../consts/schemas.js';
-
+import type { PeonAsistenteProps } from '../../consts/schemas.js';
+import { ChatSchema, EnvioChatCrmSchema, EnvioChatSchema, HiloSchema, LineaSchema } from '../../consts/schemas.js';
+import type { Adjunto, Hilo, Linea, MensajeCrm, Pendiente, Widget } from '../../consts/schemas.js';
+import type { ContextoChat } from '../../consts/schemas.js';
 import { api, baseApi, escuchar, puede, sesion } from '../../core/api.js';
 import { HERRAMIENTAS_CHAT, fecha } from '../../core/catalogos.js';
-import { pintarMd, tituloDe } from '../../core/md.js';
 import { URL_REGISTRADURIA } from '../../core/config.js';
+import { reportarError } from '../../core/errores.js';
+import { pintarMd, tituloDe } from '../../core/md.js';
+import { cargarPluginChat } from '../../core/plugin-crm.js';
 import { leerPuesto, textoDeImagen } from '../../core/puesto-texto.js';
 import { abrirNoticia, textoError } from '../../core/ui.js';
 import { Dictado, escucharVoz } from '../../core/voz.js';
-import type { Adjunto, Grabadora, Hilo, Linea, Pendiente, Widget } from './schemas.js';
 
-/** Hilo de un contexto: noticia → «noticia:<id>», pantalla → «pagina:<slug>», sin contexto → «general». */
-export function hiloDe(c: ContextoChat | null): { clave: string; titulo: string } {
-  if (c?.tipo === 'noticia' && c.id) return { clave: `noticia:${c.id}`, titulo: c.titulo ? `Noticia: ${c.titulo}` : `Noticia ${c.id}` };
-  if (c?.pantalla) return { clave: `pagina:${c.pantalla.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`, titulo: c.pantalla };
-  return { clave: 'general', titulo: 'Asistente' };
-}
+type Grabadora = HTMLElement & { start(): Promise<void>; stop(): void };
+type Campo = HTMLElement & { value?: string };
+type Dialogo = HTMLElement & { open?: boolean };
 
 const MAX_ADJUNTOS = 4;
 const MAX_BYTES = 8 * 1024 * 1024;
 const PUEDE_GRABAR = typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
 
-const peso = (n: number): string => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1048576).toFixed(1)} MB`);
-const reloj = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const peso = (n: number): string => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+const reloj = (n: number): string => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
+
+/** Hilo de un contexto: noticia → «noticia:<id>», pantalla → «pagina:<slug>», sin contexto → «general». */
+export function hiloDe(c: { tipo?: string; id?: string | number | null; titulo?: string | null; pantalla?: string | null } | null): { clave: string; titulo: string } {
+  if (c?.tipo === 'noticia' && c.id) return { clave: `noticia:${c.id}`, titulo: c.titulo ? `Noticia: ${c.titulo}` : `Noticia ${c.id}` };
+  if (c?.pantalla) return { clave: `pagina:${c.pantalla.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`, titulo: c.pantalla };
+  return { clave: 'general', titulo: 'Asistente' };
+}
 
 function aDataUrl(b: Blob): Promise<string> {
   return new Promise((ok, mal) => {
@@ -58,7 +70,7 @@ function aDataUrl(b: Blob): Promise<string> {
 async function blobAdjunto(a: Adjunto): Promise<Blob> {
   const r = await fetch(`${baseApi()}/chat/adjuntos/${a.id}`, { headers: { authorization: `Bearer ${sesion.token ?? ''}` } });
   if (!r.ok) throw new Error('No se pudo abrir el archivo');
-  return r.blob();
+  return await r.blob();
 }
 
 async function descargar(a: Adjunto): Promise<void> {
@@ -74,10 +86,10 @@ async function descargar(a: Adjunto): Promise<void> {
   }
 }
 
-class PeonChat extends Componente<PeonChatProps> {
-  static tag = 'peon-chat';
+class PeonAsistente extends Componente<PeonAsistenteProps> {
+  static tag = 'peon-asistente';
   static css = css;
-  static deps = ['iswc-textarea', 'iswc-button', 'iswc-callout', 'iswc-empty-state', 'iswc-icon', 'iswc-media-recorder', 'iswc-spinner'];
+  static deps = ['iswc-textarea', 'iswc-button', 'iswc-callout', 'iswc-empty-state', 'iswc-icon', 'iswc-media-recorder', 'iswc-spinner', 'iswc-dialog', 'iswc-select', 'iswc-option'];
 
   #lineas: Linea[] = [];
   #pendientes: Pendiente[] = [];
@@ -87,7 +99,9 @@ class PeonChat extends Componente<PeonChatProps> {
   #chips: HTMLElement | null = null;
   #cita: HTMLElement | null = null;
   #estadoVoz: HTMLElement | null = null;
-  #campo: (HTMLElement & { value?: string }) | null = null;
+  #aviso: HTMLElement | null = null;
+  #borradorCaja: HTMLElement | null = null;
+  #campo: Campo | null = null;
   #grabadora: Grabadora | null = null;
   #oyendo: { parar(): Promise<string> } | null = null;
   #inicioGrabacion = 0;
@@ -96,7 +110,7 @@ class PeonChat extends Componente<PeonChatProps> {
   /** El panel de captura del puesto de la Registraduría (pegar, foto o dictado). */
   #puestoPanel: HTMLElement | null = null;
   /** El recuadro donde se pega (o se dicta) el resultado de la Registraduría. */
-  #areaPuesto: (HTMLElement & { value?: string }) | null = null;
+  #areaPuesto: Campo | null = null;
   /** El selector de la imagen (OCR en el navegador). */
   #archivoPuesto: HTMLInputElement | null = null;
   /** El dictado del panel de puesto (se corta al parar). */
@@ -104,8 +118,22 @@ class PeonChat extends Componente<PeonChatProps> {
 
   #hayMas = false;
   #busqueda = '';
+  /** El hilo ya cargado (para no volver a pedirlo en cada repintado). */
+  #cargado = '';
+  /** ¿El plugin del CRM está cargado? Entonces la superficie la pone el CRM. */
+  #plugin = false;
+  /** La conversación del CRM (se conserva entre repintados). */
+  #crm: (HTMLElement & { props?: Record<string, unknown> }) | null = null;
+  /** La puerta de adjuntos del CRM (pegar con Ctrl+V y arrastrar). */
+  #crmAdjuntos: (HTMLElement & { props?: Record<string, unknown> }) | null = null;
+  /** El diálogo de «Reportar un error». */
+  #dialogo: Dialogo | null = null;
+  /** La respuesta del asistente que se está reportando (si el reporte viene de un mensaje). */
+  #reportando: Linea | null = null;
+  /** Obliga al repintado completo (la superficie cambió). */
+  #forzar = false;
 
-  protected override inicial(): PeonChatProps {
+  protected override inicial(): PeonAsistenteProps {
     return { contexto: null, compacto: false, hilo: '', hiloTitulo: null };
   }
 
@@ -118,37 +146,98 @@ class PeonChat extends Componente<PeonChatProps> {
   override onConnected(): void {
     super.onConnected();
     this.#soltar = escuchar('chat', (d) => {
-      const l = d as Linea;
-      if ((l.hilo ?? 'general') !== this.#hilo.clave || this.#busqueda) return;
-      this.#lineas.push(l);
+      const l = LineaSchema.safeParse(d);
+      if (!l.success) return;
+      if ((l.data.hilo ?? 'general') !== this.#hilo.clave || this.#busqueda) return;
+      this.#lineas.push(l.data);
       this.#pintarLineas();
     });
+    // El chat del CRM es un plugin: se pide al abrir el chat, no al arrancar la app.
+    void this.#cargarPlugin();
+  }
+
+  override onDisconnected(): void {
+    this.#soltar?.();
+    this.#grabadora?.stop();
+    void this.#oyendo?.parar();
+    clearInterval(this.#reloj);
+  }
+
+  /** Pide el plugin del CRM. Si no llega, el chat sigue con la superficie propia. */
+  async #cargarPlugin(): Promise<void> {
+    if (this.#plugin) return;
+    const ok = await cargarPluginChat();
+    if (!ok || this.#plugin) return;
+    this.#plugin = true;
+    this.#repintar();
+    // El repintado rehace el campo: el borrador que quedó pendiente se vuelve a dejar.
+    if (this.#borradorPendiente) this.borrador(this.#borradorPendiente);
+  }
+
+  /** Repinta el componente (el molde no expone el repintado: se cambian las props). */
+  #repintar(): void {
+    this.#forzar = true;
+    this.props = { ...this.props };
   }
 
   /** Carga una página del historial del hilo (la más reciente, o la anterior a `antes`), con búsqueda opcional. */
   async #cargar(antes = 0): Promise<void> {
-    const q = new URLSearchParams({ hilo: this.#hilo.clave, limite: '30' });
-    if (antes) q.set('antes', String(antes));
-    if (this.#busqueda) q.set('q', this.#busqueda);
-    const r = await api<{ canal: boolean; hayMas: boolean; lineas: Linea[] }>('GET', `chat?${q}`);
-    this.#hayMas = r.hayMas;
-    const l = this.#lista;
-    const alto = l ? l.scrollHeight - l.scrollTop : 0;
-    this.#lineas = antes ? [...r.lineas, ...this.#lineas] : r.lineas;
-    this.#pintarLineas(antes ? alto : null);
+    try {
+      const q = new URLSearchParams({ hilo: this.#hilo.clave, limite: '30' });
+      if (antes) q.set('antes', String(antes));
+      if (this.#busqueda) q.set('q', this.#busqueda);
+      const r = ChatSchema.safeParse(await api<unknown>('GET', `chat?${q}`));
+      if (!r.success) {
+        this.#avisar('La conversación no se pudo leer. Vuelve a intentarlo.', 'danger');
+        return;
+      }
+      this.#hayMas = r.data.hayMas;
+      const l = this.#lista;
+      const alto = l ? l.scrollHeight - l.scrollTop : 0;
+      this.#lineas = antes ? [...r.data.lineas, ...this.#lineas] : r.data.lineas;
+      this.#pintarLineas(antes ? alto : null);
+    } catch (e) {
+      this.#avisar(textoError(e), 'danger');
+    }
+  }
+
+  /** La primera carga del hilo (la que pinta el chat al abrirlo). */
+  #cargarInicial(): void {
+    const clave = this.#hilo.clave;
+    if (this.#cargado === clave) return;
+    this.#cargado = clave;
+    void api<unknown>('GET', `chat?hilo=${encodeURIComponent(clave)}&limite=30`).then((d) => {
+      const r = ChatSchema.safeParse(d);
+      if (!r.success) {
+        this.#avisar('La conversación no se pudo leer. Vuelve a intentarlo.', 'danger');
+        return;
+      }
+      this.#lineas = r.data.lineas;
+      this.#hayMas = r.data.hayMas;
+      if (!r.data.canal) this.#avisar('El asistente no está disponible en este momento; tus mensajes quedan guardados.', 'warning');
+      this.#pintarLineas();
+      let borrador = this.#borradorPendiente;
+      this.#borradorPendiente = '';
+      try {
+        borrador ||= sessionStorage.getItem('peon:chat-borrador') ?? '';
+        sessionStorage.removeItem('peon:chat-borrador');
+      } catch { /* sin almacenamiento */ }
+      if (borrador) this.borrador(borrador);
+    }).catch((e) => this.#avisar(textoError(e), 'danger'));
   }
 
   /** Lista de chats del usuario (hilos por contexto), con buscador; elegir uno lo abre aquí. */
   async #abrirHilos(panel: HTMLElement, q = ''): Promise<void> {
     try {
-      const hilos = await api<Hilo[]>('GET', `chat/hilos${q ? `?q=${encodeURIComponent(q)}` : ''}`);
+      const d = await api<unknown>('GET', `chat/hilos${q ? `?q=${encodeURIComponent(q)}` : ''}`);
+      const r = HiloSchema.array().safeParse(d);
+      const hilos: Hilo[] = r.success ? r.data : [];
       panel.querySelector('.hilos-lista')?.replaceChildren(...(hilos.length ? hilos.map((h) => html`<button type="button" class="hilo-item" ?data-actual=${h.clave === this.#hilo.clave} onclick=${() => { panel.hidden = true; this.props = { hilo: h.clave, hiloTitulo: h.titulo }; }}><strong>${h.titulo}</strong><small>${h.ultimo ?? ''}</small></button>`) : [html`<p class="nota">Sin chats todavía.</p>`]));
     } catch (e) {
       panel.querySelector('.hilos-lista')?.replaceChildren(html`<iswc-callout color="danger">${textoError(e)}</iswc-callout>`);
     }
   }
 
-  /** Widget de grilling: la respuesta vuelve como mensaje normal del hilo. */
   /** Qué se le pregunta al usuario según desde dónde abrió el asistente. */
   #pregunta(): string {
     const c = this.props.contexto;
@@ -166,7 +255,7 @@ class PeonChat extends Componente<PeonChatProps> {
         { id: 'completar', titulo: 'Completar', icono: 'mdi:text-box-plus-outline', texto: `Completa ${que} con una sección nueva sobre: `, ayuda: 'Agrega una sección con lo que le digas' },
         { id: 'redaccion', titulo: 'Mejorar redacción', icono: 'mdi:auto-fix', texto: `Mejora la redacción de ${que}: más clara y cercana, sin cambiar los datos.`, ayuda: 'Más clara, sin cambiar datos' },
         { id: 'titulo', titulo: 'Cambiar título', icono: 'mdi:format-title', texto: `Cambia el título de ${que} por: `, ayuda: 'Escribe el nuevo título' },
-        { id: 'resumen', titulo: 'Resumen', icono: 'mdi:text-short', texto: `Escribe un resumen de una línea para ${que}.`, ayuda: 'Una línea para la tarjeta' },
+        { id: 'resumen', titulo: 'Resumen', icono: 'mdi:text-short', texto: `Hazme un resumen de ${que}.`, ayuda: 'Una línea para la tarjeta' },
         { id: 'ortografia', titulo: 'Ortografía', icono: 'mdi:spellcheck', texto: `Corrige la ortografía y la puntuación de ${que}.`, ayuda: 'Sin cambiar el contenido' },
       ];
     }
@@ -174,14 +263,14 @@ class PeonChat extends Componente<PeonChatProps> {
       return [
         { id: 'texto', titulo: 'Cambiar un texto', icono: 'mdi:form-textbox', texto: `En ${c.pantalla}, cambia el texto «…» por: `, ayuda: 'Di cuál y por qué texto' },
         { id: 'agregar', titulo: 'Agregar contenido', icono: 'mdi:plus-box-outline', texto: `Agrega en ${c.pantalla} una sección con: `, ayuda: 'Un bloque nuevo en esta vista' },
-        { id: 'quitar', titulo: 'Quitar algo', icono: 'mdi:minus-box-outline', texto: `Quita de ${c.pantalla}: `, ayuda: 'Di qué sección o texto' },
+        { id: 'quitar', titulo: 'Quitar algo', icono: 'mdi:minus-box-outline', texto: `Quita de ${c.pantalla}: `, ayuda: 'Qué sección o texto' },
       ];
     }
     return HERRAMIENTAS_CHAT;
   }
 
-  /** Barra de arriba, solo íconos (title/aria-label): lista de chats (vista completa), título del hilo y buscador. */
-  #cabeza(props: PeonChatProps): DocumentFragment {
+  /** Barra de arriba, solo íconos (title/aria-label): lista de chats, título del hilo, buscador y reportar. */
+  #cabeza(props: PeonAsistenteProps): DocumentFragment {
     const panel = document.createElement('div');
     panel.className = 'hilos';
     panel.hidden = true;
@@ -205,34 +294,17 @@ class PeonChat extends Componente<PeonChatProps> {
     });
     return html`
       <div class="cabeza-chat">
-        ${props.compacto ? null : html`<button type="button" class="ic" title="Mis chats" aria-label="Mis chats" onclick=${() => this.#alternarPanel(panel)}><iswc-icon icon="mdi:forum-outline"></iswc-icon></button>`}
+        ${props.compacto ? null : html`<button type="button" class="ic" title="Mis chats" aria-label="Mis chats" onclick=${() => { panel.hidden = !panel.hidden; if (!panel.hidden) void this.#abrirHilos(panel); }}><iswc-icon icon="mdi:forum-outline"></iswc-icon></button>`}
         <strong class="titulo-hilo" title=${this.#hilo.clave}>${this.#hilo.titulo}</strong>
-        <button type="button" class="ic" title="Buscar en este chat" aria-label="Buscar en este chat" onclick=${() => this.#alternarBusqueda(buscar)}><iswc-icon icon="mdi:magnify"></iswc-icon></button>
+        <button type="button" class="ic" title="Buscar en este chat" aria-label="Buscar en este chat" onclick=${() => { buscar.hidden = !buscar.hidden; if (buscar.hidden && this.#busqueda) { buscar.value = ''; this.#busqueda = ''; void this.#cargar(); } else buscar.focus(); }}><iswc-icon icon="mdi:magnify"></iswc-icon></button>
         ${props.hilo || this.props.contexto ? html`<button type="button" class="ic" title="Chat general" aria-label="Ir al chat general" onclick=${() => this.props = { hilo: 'general', hiloTitulo: 'Asistente', contexto: null }}><iswc-icon icon="mdi:home-outline"></iswc-icon></button>` : null}
+        <button type="button" class="ic" title="Reportar un error" aria-label="Reportar un error" data-reportar onclick=${() => this.#abrirReporte()}><iswc-icon icon="mdi:flag-variant-outline"></iswc-icon></button>
       </div>
       ${buscar}
       ${panel}`;
   }
 
-  /** Abre o cierra el cajón de hilos. */
-  #alternarPanel(panel: HTMLElement): void {
-    panel.hidden = !panel.hidden;
-    if (!panel.hidden) void this.#abrirHilos(panel);
-  }
-
-  /** Abre o cierra el buscador (y, al cerrarlo, limpia lo escrito). */
-  #alternarBusqueda(buscar: HTMLInputElement): void {
-    buscar.hidden = !buscar.hidden;
-    if (!buscar.hidden) {
-      buscar.focus();
-      return;
-    }
-    if (!this.#busqueda) return;
-    buscar.value = '';
-    this.#busqueda = '';
-    void this.#cargar();
-  }
-
+  /** Widget de grilling: la respuesta vuelve como mensaje normal del hilo. */
   #widget(w: Widget): DocumentFragment {
     const responder = (texto: string) => {
       if (!texto.trim()) return;
@@ -241,7 +313,7 @@ class PeonChat extends Componente<PeonChatProps> {
     };
     if (w.tipo === 'opciones') {
       const elegidas = new Set<string>();
-      return html`<div class="widget" data-tipo="opciones"><p>${w.pregunta}</p><div class="opciones-w">${w.opciones.map((o) => html`<button type="button" class="op-w" onclick=${(e: Event) => {
+      return html`<div class="widget" data-tipo="opciones"><p>${w.pregunta}</p><div class="opciones-w">${(w.opciones ?? []).map((o) => html`<button type="button" class="op-w" onclick=${(e: Event) => {
         if (!w.multiple) return responder(o);
         const b = e.currentTarget as HTMLElement;
         if (elegidas.has(o)) elegidas.delete(o);
@@ -259,28 +331,15 @@ class PeonChat extends Componente<PeonChatProps> {
     return html`<div class="widget" data-tipo="feedback"><p>${w.pregunta}</p><div class="opciones-w"><button type="button" class="op-w" title="Sí, quedó bien" aria-label="Sí, quedó bien" onclick=${() => responder('👍 Quedó bien')}><iswc-icon icon="mdi:thumb-up-outline"></iswc-icon></button><button type="button" class="op-w" title="No, hay que ajustar" aria-label="No, hay que ajustar" onclick=${() => { if (this.#campo) { this.#campo.value = '👎 Ajusta esto: '; this.#campo.focus(); } }}><iswc-icon icon="mdi:thumb-down-outline"></iswc-icon></button></div></div>`;
   }
 
-  override onDisconnected(): void {
-    this.#soltar?.();
-    this.#grabadora?.stop();
-    void this.#oyendo?.parar();
-    clearInterval(this.#reloj);
-  }
-
-  /** Cambiar solo el contexto no rehace la conversación: se actualiza la ficha de la cita. */
-  protected override parcial(props: PeonChatProps, previos: PeonChatProps): boolean {
-    if (props.compacto !== previos.compacto || !this.#cita) return false;
-    // Otro hilo (otro contexto): se rehace la conversación con su historial.
-    const hiloPrevio = previos.hilo || hiloDe(previos.contexto).clave;
-    if ((props.hilo || hiloDe(props.contexto).clave) !== hiloPrevio) {
-      this.#busqueda = '';
-      return false;
-    }
-    this.#pintarCita();
-    return true;
-  }
-
   /** Deja una instrucción en el campo (y el foco), lista para enviar o ajustar. */
   borrador(texto: string): void {
+    if (!texto) return;
+    // Con el plugin del CRM el campo es del CRM (no se puede escribir dentro): el borrador queda a la vista.
+    if (this.#plugin) {
+      this.#borradorPendiente = texto;
+      this.#pintarBorrador();
+      return;
+    }
     if (!this.#campo) {
       this.#borradorPendiente = texto;
       return;
@@ -288,6 +347,31 @@ class PeonChat extends Componente<PeonChatProps> {
     this.#campo.value = texto;
     this.#campo.focus();
     this.#actualizarAccion();
+  }
+
+  /** El borrador pendiente, a la vista (con el plugin del CRM, que no deja escribir en su campo). */
+  #pintarBorrador(): void {
+    const c = this.#borradorCaja;
+    if (!c) return;
+    if (!this.#borradorPendiente) {
+      c.replaceChildren();
+      return;
+    }
+    c.replaceChildren(html`
+      <div class="borrador" data-borrador>
+        <span class="texto">${this.#borradorPendiente}</span>
+        <button type="button" class="ic" title="Enviar el borrador" aria-label="Enviar el borrador" data-enviar-borrador onclick=${() => void this.#enviarBorrador()}><iswc-icon icon="mdi:send"></iswc-icon></button>
+        <button type="button" class="ic" title="Quitar el borrador" aria-label="Quitar el borrador" onclick=${() => { this.#borradorPendiente = ''; this.#pintarBorrador(); }}><iswc-icon icon="mdi:close"></iswc-icon></button>
+      </div>`);
+  }
+
+  /** Manda el borrador pendiente (el composer del CRM no lo hace por sí solo). */
+  async #enviarBorrador(): Promise<void> {
+    const texto = this.#borradorPendiente;
+    if (!texto.trim()) return;
+    this.#borradorPendiente = '';
+    this.#pintarBorrador();
+    await this.#enviarAlAsistente(texto, []);
   }
 
   /* ── El puesto de la Registraduría: aquí vive la captura asistida ───────────── */
@@ -304,13 +388,10 @@ class PeonChat extends Componente<PeonChatProps> {
   async #pegarPuesto(): Promise<void> {
     try {
       const t = await navigator.clipboard.readText();
-      if (!t.trim()) return avisar("El portapapeles está vacío", "warning");
+      if (!t.trim()) return avisar('El portapapeles está vacío', 'warning');
       if (this.#areaPuesto) this.#areaPuesto.value = t;
     } catch {
-      avisar(
-        "El navegador no dejó leer el portapapeles: pega con Ctrl+V en el recuadro.",
-        "warning",
-      );
+      avisar('El navegador no dejó leer el portapapeles: pega con Ctrl+V en el recuadro.', 'warning');
     }
   }
 
@@ -318,22 +399,16 @@ class PeonChat extends Componente<PeonChatProps> {
   async #leerImagenPuesto(boton: HTMLElement): Promise<void> {
     const entrada = this.#archivoPuesto;
     const f = entrada?.files?.[0];
-    if (entrada) entrada.value = "";
+    if (entrada) entrada.value = '';
     if (!f) return;
-    boton.setAttribute("loading", "");
+    boton.setAttribute('loading', '');
     try {
-      avisar(
-        "Leyendo la imagen… (la primera vez tarda unos segundos)",
-        "brand",
-      );
+      avisar('Leyendo la imagen… (la primera vez tarda unos segundos)', 'brand');
       if (this.#areaPuesto) this.#areaPuesto.value = await textoDeImagen(f);
     } catch (e) {
-      avisar(
-        e instanceof Error ? e.message : "No se pudo leer la imagen",
-        "danger",
-      );
+      avisar(e instanceof Error ? e.message : 'No se pudo leer la imagen', 'danger');
     } finally {
-      boton.removeAttribute("loading");
+      boton.removeAttribute('loading');
     }
   }
 
@@ -344,51 +419,36 @@ class PeonChat extends Componente<PeonChatProps> {
       return;
     }
     if (!Dictado) {
-      return avisar(
-        "Este navegador no permite dictado. Prueba con Chrome o Edge.",
-        "warning",
-      );
+      return avisar('Este navegador no permite dictado. Prueba con Chrome o Edge.', 'warning');
     }
     const oyendo = escucharVoz((t) => {
       if (this.#areaPuesto) this.#areaPuesto.value = t;
     });
-    if (!oyendo) return avisar("No se pudo iniciar el dictado", "warning");
+    if (!oyendo) return avisar('No se pudo iniciar el dictado', 'warning');
     this.#oyendoPuesto = oyendo;
-    boton.setAttribute("data-oyendo", "");
-    avisar(
-      "Te escucho: di «puesto…, dirección…, municipio…, mesa…». Toca de nuevo para terminar.",
-      "brand",
-    );
+    boton.setAttribute('data-oyendo', '');
+    avisar('Te escucho: di «puesto…, dirección…, municipio…, mesa…». Toca de nuevo para terminar.', 'brand');
     void oyendo.fin.then(() => {
       this.#oyendoPuesto = null;
-      boton.removeAttribute("data-oyendo");
+      boton.removeAttribute('data-oyendo');
     });
   }
 
-  /** Toma lo del recuadro, lo lee y lo deja listo en el campo para que el asistente lo procese. */
+  /** Toma lo del recuadro, lo lee y lo deja listo para el asistente. */
   #usarPuesto(): void {
-    const texto = String(this.#areaPuesto?.value ?? "").trim();
+    const texto = String(this.#areaPuesto?.value ?? '').trim();
     if (!texto) {
-      return avisar("Pega (o dicta) el resultado de la Registraduría", "warning");
+      return avisar('Pega (o dicta) el resultado de la Registraduría', 'warning');
     }
     const { resumen } = leerPuesto(texto);
     if (!resumen) {
-      avisar(
-        "No encontré datos del puesto en ese texto: se lo mando al asistente tal cual.",
-        "warning",
-      );
-      this.borrador(
-        "Este es el resultado de la Registraduría que copié:\n" + texto,
-      );
+      avisar('No encontré datos del puesto en ese texto: se lo mando al asistente tal cual.', 'warning');
+      this.borrador('Este es el resultado de la Registraduría que copié:\n' + texto);
     } else {
-      this.borrador(
-        "Este es el resultado de la Registraduría (puesto, dirección, municipio y mesa):\n" +
-          resumen +
-          "\n\n¿Me confirmas el puesto y la mesa, y me dices cómo lo registro?",
-      );
+      this.borrador('Este es el resultado de la Registraduría (puesto, dirección, municipio y mesa):\n' + resumen + '\n\n¿Me confirmas el puesto y la mesa, y me dices cómo lo registro?');
     }
     if (this.#puestoPanel) this.#puestoPanel.hidden = true;
-    if (this.#areaPuesto) this.#areaPuesto.value = "";
+    if (this.#areaPuesto) this.#areaPuesto.value = '';
   }
 
   #pintarCita(): void {
@@ -404,6 +464,15 @@ class PeonChat extends Componente<PeonChatProps> {
       </div>`);
   }
 
+  /** Avisa en la banda de la cabecera (canal caído, error al leer…). */
+  #avisar(texto: string, color: 'brand' | 'success' | 'warning' | 'danger' = 'brand'): void {
+    const a = this.#aviso;
+    if (!a) return;
+    a.replaceChildren(html`<p class="aviso" data-tipo=${color}><iswc-icon icon=${color === 'danger' ? 'mdi:alert-circle-outline' : 'mdi:lan-disconnect'}></iswc-icon><span class="texto">${texto}</span></p>`);
+  }
+
+  /* ── La superficie PROPIA (degradación): burbujas y compositor de peon ───────── */
+
   #burbuja(x: Linea): DocumentFragment {
     const cuerpo = document.createElement('div');
     cuerpo.className = 'md';
@@ -414,6 +483,7 @@ class PeonChat extends Componente<PeonChatProps> {
       ? html`<div class="acciones-burbuja">
           <button type="button" data-guardar-noticia title="Crear un borrador de noticia con esta respuesta" onclick=${(e: Event) => void this.#guardarNoticia(x.texto, e.currentTarget as HTMLElement)}><iswc-icon icon="mdi:newspaper-plus"></iswc-icon>Guardar como noticia</button>
           ${ctx?.tipo === 'noticia' && ctx.id ? html`<button type="button" data-aplicar title="Reemplazar el fragmento citado por esta respuesta" onclick=${(e: Event) => void this.#aplicar(ctx, x.texto, e.currentTarget as HTMLElement)}><iswc-icon icon="mdi:file-replace-outline"></iswc-icon>Aplicar a la noticia</button>` : null}
+          <button type="button" data-reportar-linea title="Reportar un error en esta respuesta" aria-label="Reportar un error en esta respuesta" onclick=${() => this.#abrirReporte(x)}><iswc-icon icon="mdi:flag-variant-outline"></iswc-icon>Reportar</button>
         </div>`
       : null;
     return html`
@@ -446,6 +516,11 @@ class PeonChat extends Componente<PeonChatProps> {
   }
 
   #pintarLineas(conservarAlto: number | null = null): void {
+    // Con el plugin del CRM, las burbujas las pinta el CRM: solo hay que darle sus mensajes.
+    if (this.#plugin) {
+      if (this.#crm) this.#crm.props = { ...(this.#crm.props ?? {}), mensajes: this.#mensajesCrm() };
+      return;
+    }
     const l = this.#lista;
     if (!l) return;
     if (!this.#lineas.length && this.#busqueda) {
@@ -570,43 +645,162 @@ class PeonChat extends Componente<PeonChatProps> {
     else void this.#enviar(boton);
   }
 
-  async #enviar(boton: HTMLElement): Promise<void> {
+  /** Envía al asistente (propia superficie): texto, adjuntos y transcripción. */
+  async #enviar(boton: HTMLElement | null | undefined): Promise<void> {
+    if (!boton) return;
     if (this.shadow?.querySelector('[data-grabando]')) return avisar('Termina la nota de voz antes de enviar', 'warning');
-    const campo = this.#campo;
-    const texto = String(campo?.value ?? '').trim();
+    const texto = String(this.#campo?.value ?? '').trim();
     if (!texto && !this.#pendientes.length && !this.#transcripcion) return;
     boton.setAttribute('loading', '');
     try {
-      const c = this.props.contexto;
-      const h = this.#hilo;
-      const r = await api<{ enviado: boolean; lineas: Linea[] }>('POST', 'chat', {
-        hilo: h.clave,
-        hiloTitulo: h.titulo,
-        texto,
-        adjuntos: this.#pendientes.map(({ voz: _v, ...p }) => p),
-        ...(this.#transcripcion ? { transcripcion: this.#transcripcion } : {}),
-        ...(c ? { contexto: c } : {}),
-      });
-      this.#lineas.push(...r.lineas);
-      if (campo) campo.value = '';
+      await this.#enviarAlAsistente(texto, this.#pendientes.map(({ voz: _v, ...p }) => p), this.#transcripcion);
+      if (this.#campo) this.#campo.value = '';
       this.#pendientes = [];
       this.#transcripcion = '';
       this.#pintarChips();
       this.#pintarEstadoVoz('');
-      this.#pintarLineas();
       this.#actualizarAccion();
-    } catch (e) {
-      avisar(textoError(e), 'danger');
     } finally {
       boton.removeAttribute('loading');
     }
   }
 
-  /** Crea un borrador de noticia con una respuesta del VPS (el título sale de su primer encabezado). */
+  /**
+   * La llamada al API de peon (la que el CRM no tiene): manda el mensaje al hilo y devuelve las líneas
+   * nuevas (la del usuario y la respuesta del asistente).
+   */
+  async #enviarAlAsistente(texto: string, adjuntos: { nombre: string; tipo: string; tamano: number; datos: string }[], transcripcion = ''): Promise<void> {
+    const c = this.props.contexto;
+    const h = this.#hilo;
+    try {
+      const r = EnvioChatSchema.safeParse(await api<unknown>('POST', 'chat', {
+        hilo: h.clave,
+        hiloTitulo: h.titulo,
+        texto,
+        adjuntos,
+        ...(transcripcion ? { transcripcion } : {}),
+        ...(c ? { contexto: c } : {}),
+      }));
+      if (!r.success) {
+        avisar('El mensaje salió, pero la respuesta del asistente no se pudo leer.', 'danger');
+        await this.#cargar();
+        return;
+      }
+      this.#lineas.push(...r.data.lineas);
+      this.#pintarLineas();
+    } catch (e) {
+      avisar(textoError(e), 'danger');
+    }
+  }
+
+  /* ── La superficie del CRM (plugin): la conversación la pone el CRM ───────── */
+
+  /** Crea (una sola vez) la conversación del CRM y la puerta de adjuntos. */
+  #crearCrm(): void {
+    if (this.#crm) return;
+    const conversacion = document.createElement('crm-chat-conversacion') as HTMLElement & { props?: Record<string, unknown> };
+    conversacion.addEventListener('crm-chat-enviar', (e) => void this.#enviarDelCrm((e as CustomEvent<unknown>).detail));
+    const adjuntos = document.createElement('crm-chat-adjuntos') as HTMLElement & { props?: Record<string, unknown> };
+    adjuntos.props = { modo: 'cliente', ichat: '' };
+    this.#crm = conversacion;
+    this.#crmAdjuntos = adjuntos;
+  }
+
+  /** Las líneas de peon, en la forma del CRM (`Mensaje`): el `id` es texto y `direccion` decide el lado. */
+  #mensajesCrm(): MensajeCrm[] {
+    const nombre = sesion.usuario?.nombre || 'Tú';
+    const salida: MensajeCrm[] = [];
+    for (const l of this.#lineas) {
+      salida.push({
+        id: String(l.id),
+        direccion: l.autor === 'usuario' ? 'saliente' : 'entrante',
+        origen: l.autor === 'usuario' ? 'usuario' : 'bot',
+        iusuario: null,
+        rol: null,
+        autor: l.autor === 'usuario' ? nombre : 'Asistente',
+        tipo: 'texto',
+        texto: l.texto,
+        contenido: null,
+        ireply: null,
+        estado: 'enviado',
+        error: null,
+        fh: l.creado,
+      });
+      // El widget de «grilling» no lo pinta el CRM: se manda como un mensaje más (las opciones, en chips).
+      if (l.autor === 'vps' && l.widget) {
+        const w = l.widget;
+        salida.push({
+          id: `${l.id}-w`,
+          direccion: 'entrante',
+          origen: 'bot',
+          iusuario: null,
+          rol: null,
+          autor: 'Asistente',
+          tipo: w.tipo === 'opciones' ? 'opciones' : 'texto',
+          texto: w.pregunta,
+          contenido: w.tipo === 'opciones' ? { opciones: w.opciones ?? [] } : null,
+          ireply: null,
+          estado: 'enviado',
+          error: null,
+          fh: l.creado,
+        });
+      }
+    }
+    return salida;
+  }
+
+  /** La superficie del CRM: la conversación (cabecera, burbujas y compositor) y la puerta de adjuntos. */
+  #superficieCrm(): HTMLElement {
+    this.#crearCrm();
+    const caja = document.createElement('div');
+    caja.className = 'superficie-crm';
+    const c = this.#crm;
+    if (c) {
+      c.props = {
+        modo: 'cliente',
+        mensajes: this.#mensajesCrm(),
+        titulo: this.#hilo.titulo,
+        subtitulo: 'Asistente de la campaña',
+        propio: sesion.usuario?.nombre || '',
+      };
+      caja.append(c);
+    }
+    if (this.#crmAdjuntos) caja.append(this.#crmAdjuntos);
+    return caja;
+  }
+
+  /** Lo que sale del compositor del CRM: `{ texto, adjuntos, cita }`. Los bytes van en el `blob`. */
+  async #enviarDelCrm(detalle: unknown): Promise<void> {
+    const e = EnvioChatCrmSchema.safeParse(detalle);
+    if (!e.success) return;
+    const d = e.data;
+    const texto = d.texto.trim();
+    if (!texto && !d.adjuntos.length) return;
+    const adjuntos: { nombre: string; tipo: string; tamano: number; datos: string }[] = [];
+    for (const a of d.adjuntos) {
+      if (!a.blob) continue;
+      if (adjuntos.length >= MAX_ADJUNTOS) {
+        avisar(`Máximo ${MAX_ADJUNTOS} archivos por mensaje`, 'warning');
+        break;
+      }
+      if (a.bytes > MAX_BYTES) {
+        avisar(`«${a.nombre}» pasa de 8 MB`, 'warning');
+        continue;
+      }
+      try {
+        adjuntos.push({ nombre: a.nombre, tipo: a.mime || 'application/octet-stream', tamano: a.bytes, datos: await aDataUrl(a.blob) });
+      } catch (err) {
+        avisar(textoError(err), 'danger');
+      }
+    }
+    await this.#enviarAlAsistente(texto, adjuntos);
+  }
+
+  /** Crea un borrador de noticia con una respuesta del asistente (el título sale de su primer encabezado). */
   async #guardarNoticia(md: string, boton: HTMLElement): Promise<void> {
     boton.setAttribute('disabled', '');
     try {
-      const n = await api<Noticia>('POST', 'noticias', { titulo: tituloDe(md) || 'Noticia sin título', cuerpo_md: md, estado: 'borrador' });
+      const n = await api<{ id: number }>('POST', 'noticias', { titulo: tituloDe(md) || 'Noticia sin título', cuerpo_md: md, estado: 'borrador' });
       avisar('Borrador de noticia creado: revísalo y publícalo', 'success');
       abrirNoticia(n.id);
     } catch (e) {
@@ -620,20 +814,20 @@ class PeonChat extends Componente<PeonChatProps> {
   async #aplicar(ctx: ContextoChat, md: string, boton: HTMLElement): Promise<void> {
     boton.setAttribute('disabled', '');
     try {
-      const n = await api<Noticia>('GET', `noticias/${ctx.id}`);
+      const n = await api<{ cuerpo_md: string }>('GET', `noticias/${ctx.id}`);
       const frag = (ctx.fragmento ?? '').trim();
       let cuerpo = n.cuerpo_md;
       if (frag && cuerpo.includes(frag)) cuerpo = cuerpo.replace(frag, md.trim());
       else if (!frag) cuerpo = md;
       else {
         avisar('No encontré ese fragmento tal cual en la noticia: la abro para que lo pegues tú', 'warning');
-        abrirNoticia(n.id);
+        abrirNoticia(Number(ctx.id));
         return;
       }
-      await api('PUT', `noticias/${n.id}`, { cuerpo_md: cuerpo });
+      await api('PUT', `noticias/${ctx.id}`, { cuerpo_md: cuerpo });
       avisar('Noticia actualizada', 'success');
       this.props = { contexto: { ...ctx, fragmento: md.trim().slice(0, 2000) } };
-      abrirNoticia(n.id);
+      abrirNoticia(Number(ctx.id));
     } catch (e) {
       avisar(textoError(e), 'danger');
     } finally {
@@ -641,24 +835,77 @@ class PeonChat extends Componente<PeonChatProps> {
     }
   }
 
-  protected override pintar(root: ShadowRoot, props: PeonChatProps): void {
-    const caja = document.createElement('div');
-    caja.className = 'chat';
-    caja.toggleAttribute('data-compacto', props.compacto);
-    this.#lista = document.createElement('div');
-    this.#lista.className = 'lineas';
-    this.#lista.setAttribute('role', 'log');
-    this.#lista.setAttribute('aria-live', 'polite');
-    this.#lista.append(html`<iswc-empty-state estado="cargando"></iswc-empty-state>`);
-    this.#chips = document.createElement('div');
-    this.#chips.className = 'chips';
-    this.#cita = document.createElement('div');
-    this.#cita.className = 'cita-caja';
-    this.#estadoVoz = document.createElement('div');
-    this.#estadoVoz.className = 'estado-voz';
-    this.#estadoVoz.hidden = true;
-    this.#estadoVoz.setAttribute('aria-live', 'polite');
-    const campo = document.createElement('iswc-textarea') as HTMLElement & { value?: string };
+  /* ── «Reportar un error» (plugin `errores` de DER, por la API de peon) ──────── */
+
+  /** Abre el diálogo de reporte (con la respuesta del asistente, si viene de un mensaje). */
+  #abrirReporte(linea: Linea | null = null): void {
+    this.#reportando = linea;
+    const d = this.#dialogo;
+    const campo = this.shadow?.querySelector('[data-reporte="descripcion"]') as Campo | null;
+    if (campo) campo.value = linea ? linea.texto.slice(0, 4000) : '';
+    if (d) d.open = true;
+  }
+
+  /** Manda el reporte al plugin `errores` (con la sesión: sin cooldown). */
+  async #enviarReporte(): Promise<void> {
+    const descripcion = String((this.shadow?.querySelector('[data-reporte="descripcion"]') as Campo | null)?.value ?? '').trim();
+    const bruto = String((this.shadow?.querySelector('[data-reporte="severidad"]') as Campo | null)?.value ?? 'media');
+    if (!descripcion) return avisar('Cuenta qué está mal.', 'warning');
+    const severidad = bruto === 'baja' || bruto === 'alta' ? bruto : 'media';
+    const id = await reportarError({
+      titulo: this.#reportando ? 'Error en una respuesta del asistente' : 'Error en el chat del asistente',
+      descripcion,
+      severidad,
+    });
+    if (id === null) return avisar('No se pudo enviar el reporte. Intenta de nuevo.', 'danger');
+    avisar(`Gracias: el error quedó reportado (#${id}).`, 'success');
+    const d = this.#dialogo;
+    if (d) d.open = false;
+    this.#reportando = null;
+  }
+
+  /** El diálogo de «Reportar un error». */
+  #dialogoReporte(): HTMLElement {
+    const d = document.createElement('iswc-dialog') as Dialogo;
+    d.className = 'dialogo-reporte';
+    d.setAttribute('label', 'Reportar un error');
+    d.append(html`
+      <p class="nota">El reporte llega a la cola de errores de la app: lo revisa el auditor. No se resuelve solo.</p>
+      <iswc-select data-reporte="severidad" label="Severidad" value="media" full-width>
+        <iswc-option value="baja">Baja</iswc-option>
+        <iswc-option value="media">Media</iswc-option>
+        <iswc-option value="alta">Alta</iswc-option>
+      </iswc-select>
+      <iswc-textarea data-reporte="descripcion" label="Qué está mal" rows="4" full-width></iswc-textarea>
+      <iswc-button slot="footer" variant="text" onclick=${() => { if (this.#dialogo) this.#dialogo.open = false; }}>Cancelar</iswc-button>
+      <iswc-button slot="footer" color="warning" data-enviar-reporte onclick=${() => void this.#enviarReporte()}><iswc-icon slot="start" icon="mdi:flag-variant-outline"></iswc-icon>Enviar reporte</iswc-button>
+    `);
+    this.#dialogo = d;
+    return d;
+  }
+
+  /* ── La superficie PROPIA: la lista y el compositor de peon ─────────────────── */
+
+  #superficiePropia(): DocumentFragment {
+    const caja = document.createDocumentFragment();
+    const lista = document.createElement('div');
+    lista.className = 'lineas';
+    lista.setAttribute('role', 'log');
+    lista.setAttribute('aria-live', 'polite');
+    lista.append(html`<iswc-empty-state estado="cargando"></iswc-empty-state>`);
+    this.#lista = lista;
+    const chips = document.createElement('div');
+    chips.className = 'chips';
+    this.#chips = chips;
+    const cita = document.createElement('div');
+    cita.className = 'cita-caja';
+    this.#cita = cita;
+    const estadoVoz = document.createElement('div');
+    estadoVoz.className = 'estado-voz';
+    estadoVoz.hidden = true;
+    estadoVoz.setAttribute('aria-live', 'polite');
+    this.#estadoVoz = estadoVoz;
+    const campo = document.createElement('iswc-textarea') as Campo;
     campo.className = 'campo';
     campo.setAttribute('placeholder', 'Mensaje');
     campo.setAttribute('aria-label', 'Mensaje (Enter envía, Mayús+Enter salta de línea)');
@@ -688,34 +935,13 @@ class PeonChat extends Componente<PeonChatProps> {
     });
     campo.addEventListener('iswc-input', () => this.#actualizarAccion());
     campo.addEventListener('input', () => this.#actualizarAccion());
-    // Arrastrar y soltar archivos en cualquier parte del chat: se adjuntan (como en WhatsApp Web).
-    let arrastres = 0;
-    caja.addEventListener('dragenter', (e) => {
-      if (!e.dataTransfer?.types.includes('Files')) return;
-      arrastres++;
-      caja.setAttribute('data-soltar', '');
-    });
-    caja.addEventListener('dragleave', () => {
-      if (--arrastres <= 0) {
-        arrastres = 0;
-        caja.removeAttribute('data-soltar');
-      }
-    });
-    caja.addEventListener('dragover', (e) => e.preventDefault());
-    caja.addEventListener('drop', (e) => {
-      e.preventDefault();
-      arrastres = 0;
-      caja.removeAttribute('data-soltar');
-      void this.#adjuntar(e.dataTransfer?.files ?? null);
-    });
     const grabadora = document.createElement('iswc-media-recorder') as Grabadora;
     grabadora.setAttribute('source', 'mic');
     grabadora.className = 'grabadora';
     this.#grabadora = PUEDE_GRABAR ? grabadora : null;
-    const aviso = document.createElement('div');
     // El panel de captura del puesto de la Registraduría (pegar, foto o dictado). La captura asistida
     // vive aquí, en el asistente: la pantalla de registro ya no la tiene.
-    const areaPuesto = document.createElement('iswc-textarea') as HTMLElement & { value?: string };
+    const areaPuesto = document.createElement('iswc-textarea') as Campo;
     areaPuesto.setAttribute('data-puesto-texto', '');
     areaPuesto.setAttribute('rows', '3');
     areaPuesto.setAttribute('aria-label', 'Resultado de la Registraduría');
@@ -751,15 +977,11 @@ class PeonChat extends Componente<PeonChatProps> {
       ${archivoPuesto}
     `);
     caja.append(html`
-      ${this.#cabeza(props)}
-      <div class="herramientas" role="toolbar" aria-label="Herramientas">${this.#herramientas().map((h) => html`<button type="button" class="herramienta" title=${h.ayuda} onclick=${() => this.borrador(h.texto)}><iswc-icon icon=${h.icono}></iswc-icon>${h.titulo}</button>`)}<button type="button" class="herramienta" title="Traer el puesto de la Registraduría (pegar, foto o dictado)" data-puesto onclick=${() => this.#togglePuesto()}><iswc-icon icon="mdi:card-search-outline"></iswc-icon>Puesto</button></div>
-      ${aviso}
-      ${this.#lista}
       <div class="escribir">
         ${panelPuesto}
-        ${this.#cita}
-        ${this.#estadoVoz}
-        ${this.#chips}
+        ${cita}
+        ${estadoVoz}
+        ${chips}
         <div class="fila-escribir">
           <button type="button" class="redondo plano" title="Adjuntar archivo (máx. 4 de 8 MB)" aria-label="Adjuntar archivo" data-adjuntar onclick=${() => archivo.click()}><iswc-icon icon="mdi:paperclip"></iswc-icon></button>
           <div class="caja-campo">
@@ -773,23 +995,70 @@ class PeonChat extends Componente<PeonChatProps> {
         ${this.#grabadora}
       </div>
     `);
+    caja.prepend(lista);
+    return caja;
+  }
+
+  protected override pintar(root: ShadowRoot, props: PeonAsistenteProps): void {
+    const caja = document.createElement('div');
+    caja.className = 'chat';
+    caja.toggleAttribute('data-compacto', props.compacto);
+    caja.dataset.superficie = this.#plugin ? 'crm' : 'propia';
+    // Arrastrar y soltar archivos en cualquier parte del chat: se adjuntan (como en WhatsApp Web).
+    let arrastres = 0;
+    caja.addEventListener('dragenter', (e) => {
+      if (!e.dataTransfer?.types.includes('Files')) return;
+      arrastres++;
+      caja.setAttribute('data-soltar', '');
+    });
+    caja.addEventListener('dragleave', () => {
+      if (--arrastres <= 0) {
+        arrastres = 0;
+        caja.removeAttribute('data-soltar');
+      }
+    });
+    caja.addEventListener('dragover', (e) => e.preventDefault());
+    caja.addEventListener('drop', (e) => {
+      e.preventDefault();
+      arrastres = 0;
+      caja.removeAttribute('data-soltar');
+      void this.#adjuntar(e.dataTransfer?.files ?? null);
+    });
+    caja.append(this.#cabeza(props));
+    caja.append(html`<div class="herramientas" role="toolbar" aria-label="Herramientas">${this.#herramientas().map((h) => html`<button type="button" class="herramienta" title=${h.ayuda} onclick=${() => this.borrador(h.texto)}><iswc-icon icon=${h.icono}></iswc-icon>${h.titulo}</button>`)}<button type="button" class="herramienta" title="Traer el puesto de la Registraduría (pegar, foto o dictado)" data-puesto onclick=${() => this.#togglePuesto()}><iswc-icon icon="mdi:card-search-outline"></iswc-icon>Puesto</button></div>`);
+    const aviso = document.createElement('div');
+    this.#aviso = aviso;
+    caja.append(aviso);
+    const borradorCaja = document.createElement('div');
+    borradorCaja.className = 'borrador-caja';
+    this.#borradorCaja = borradorCaja;
+    caja.append(borradorCaja);
+    caja.append(this.#plugin ? this.#superficieCrm() : this.#superficiePropia());
     root.append(caja);
+    root.append(this.#dialogoReporte());
     this.#pintarCita();
     this.#pintarChips();
-    void api<{ canal: boolean; hayMas: boolean; lineas: Linea[] }>('GET', `chat?hilo=${encodeURIComponent(this.#hilo.clave)}&limite=30`).then((r) => {
-      this.#lineas = r.lineas;
-      this.#hayMas = r.hayMas;
-      if (!r.canal) aviso.replaceChildren(html`<p class="aviso" data-tipo="warning"><iswc-icon icon="mdi:lan-disconnect"></iswc-icon><span class="texto">El asistente no está disponible en este momento; tus mensajes quedan guardados.</span></p>`);
-      this.#pintarLineas();
-      let borrador = this.#borradorPendiente;
-      this.#borradorPendiente = '';
-      try {
-        borrador ||= sessionStorage.getItem('peon:chat-borrador') ?? '';
-        sessionStorage.removeItem('peon:chat-borrador');
-      } catch { /* sin almacenamiento */ }
-      if (borrador) this.borrador(borrador);
-    }).catch((e) => this.#lista?.replaceChildren(html`<iswc-callout color="danger">${textoError(e)}</iswc-callout>`));
+    this.#pintarBorrador();
+    this.#cargarInicial();
+  }
+
+  /** Cambiar solo el contexto no rehace la conversación: se actualiza la ficha de la cita. */
+  protected override parcial(props: PeonAsistenteProps, previos: PeonAsistenteProps): boolean {
+    if (this.#forzar) {
+      this.#forzar = false;
+      return false;
+    }
+    if (props.compacto !== previos.compacto || !this.#cita) return false;
+    // Otro hilo (otro contexto): se rehace la conversación con su historial.
+    const hiloPrevio = previos.hilo || hiloDe(previos.contexto).clave;
+    if ((props.hilo || hiloDe(props.contexto).clave) !== hiloPrevio) {
+      this.#busqueda = '';
+      this.#cargado = '';
+      return false;
+    }
+    this.#pintarCita();
+    return true;
   }
 }
 
-define(PeonChat);
+define(PeonAsistente);

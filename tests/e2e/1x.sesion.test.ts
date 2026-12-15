@@ -1,262 +1,173 @@
-// @contexto HANDOFF.md §3 · PROMPT-CLAUDE.md §4 (vista 1 · Acceso) · agents/specs/foundation/20-componentes-y-vistas.md
+// @contexto HANDOFF.md §3 (gate del front: e2e con sesión) · AGENTS.md
 /**
- * Sesión e2e contra la API REAL (`api-peon`, la que levanta `PEON_API_DIR`).
+ * Sesión REAL contra la API de prueba (`scripts/gate/e2e/api-prueba.ts`: `api-peon` con base
+ * temporal, puerto 8198, `ADMIN_CLAVE=prueba-e2e` y fuente de puestos «replica»).
  *
- *   W-CAT-05  con sesión, el menú de sesión del panel muestra el estado logueado (avatar, nombre y rol)
- *   W-CAT-06  con sesión aparece la vista «Registrar» y abre el formulario de nueva persona
- *   W-CAT-07  «Mi perfil» (Ajustes) muestra los datos del usuario que entró
- *   W-CAT-08  en móvil, el cajón («Menú») abre con el menú de sesión logueado
- *   W-CAT-09  salir deja la app sin sesión (sin token) y vuelve al Inicio
+ * Afirma, en la UI real del navegador:
+ *   · entrar desde el desplegable `iswc-session-menu` (cédula + clave) y que el menú muestre el nombre;
+ *   · registrar una persona (cédula, nombres, apellidos y autorización marcada) y verla en Registros;
+ *   · abrir su ficha desde la tabla y ver la pestaña Votación con el puesto «verificado»;
+ *   · a 375 px la barra inferior tiene como máximo 5 botones y «Menú» abre el cajón;
+ *   · salir desde el menú de sesión y comprobar que las vistas protegidas desaparecen;
+ *   · que el documento nunca se desplaza (`document.scrollingElement.scrollTop` siempre 0).
  *
- * Todo se hace por la UI (caja negra): se entra por el desplegable «Entrar» del kit y se sale por su «Cerrar
- * sesión». El API es el real: si no está a mano la prueba se SALTA con su motivo (no es un fallo del front).
+ * Sin dormir: cada paso espera por condición (el harness trae `esperar`, `esperarEn`, `esperarAusente`
+ * y `esperarTexto`).
  */
-import { mkdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { definirPruebas } from '@iswc/pruebas';
-import { abrir, esperar } from '../../scripts/gate/e2e/harness.ts';
-import './schemas.ts';
+import { abrir, actuar, esperar, esperarAusente, esperarEn, esperarTexto, redimensionar } from '../../scripts/gate/e2e/harness.ts';
+import { arrancarApiPrueba } from '../../scripts/gate/e2e/api-prueba.ts';
+import type { ApiPrueba } from '../../scripts/gate/e2e/api-prueba.ts';
 
-const API = (Deno.env.get('API_BASE') ?? 'http://127.0.0.1:8810/api').replace(/\/+$/, '');
-const BASE_PAGINA = Deno.env.get('E2E_BASE_URL') ?? 'http://127.0.0.1:8851/';
-/** El administrador que siembra la API real (`api-peon/src/seed.ts`) y su clave de pruebas. */
-const CEDULA = Deno.env.get('E2E_CEDULA') ?? '1094955981';
-const CLAVE = Deno.env.get('E2E_CLAVE') ?? 'e2e-clave-1234';
-const NOMBRE = Deno.env.get('E2E_NOMBRE') ?? 'Jeffrey Alexander Agudelo Espitia';
+/** Administrador raíz que siembra la API de prueba (su clave es `ADMIN_CLAVE`). */
+const CEDULA = '1094955981';
+const CLAVE = 'prueba-e2e';
+/** Persona que se registra: con la réplica, esta cédula siempre devuelve un puesto. */
+const CEDULA_PERSONA = '41900123';
+const NOMBRES = 'Ana Maria';
+const APELLIDOS = 'Restrepo Alvarez';
 
 let s: Awaited<ReturnType<typeof abrir>>;
-
-/** ¿El API real está a mano? */
-async function apiAmano(): Promise<boolean> {
-  try {
-    const r = await fetch(`${API}/info`, { signal: AbortSignal.timeout(2000) });
-    await r.body?.cancel();
-    return r.ok;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Deja la app apuntando al API que se está probando (el elegido, sin probar los demás) y la abre.
- * Se pasa por `captura.html` (misma origen, sin la app) para que las claves estén puestas ANTES de que arranque.
- */
-async function arrancar(): Promise<void> {
-  await s.page.evaluate((api: string) => {
-    // Solo se fuerza la API en `localStorage`: la app tiene que elegirla ella (la forzada MANDA).
-    localStorage.setItem('peon:api', api);
-    localStorage.removeItem('peon:token');
-    localStorage.setItem('peon:vista', 'inicio');
-  }, API);
-  await s.page.goto(new URL('index.html', BASE_PAGINA).href, { waitUntil: 'load' });
-  await esperar(s.page, () => !!document.querySelector('peon-app')?.shadowRoot?.querySelector('peon-inicio'));
-}
-
-/** Instala la búsqueda profunda y el clic real en la página (para las piezas del kit, que viven en shadow roots). */
-async function instalarProfundo(): Promise<void> {
-  await s.page.evaluate(() => {
-    const buscar = (raiz: ParentNode, sel: string): Element | null => {
-      const directo = raiz.querySelector(sel);
-      if (directo) return directo;
-      for (const n of Array.from(raiz.querySelectorAll('*'))) {
-        const sr = (n as Element).shadowRoot;
-        if (!sr) continue;
-        const r = buscar(sr, sel);
-        if (r) return r;
-      }
-      return null;
-    };
-    window.__peonDeep = (sel: string): Element | null => buscar(document, sel);
-    // El botón de verdad de un componente del kit está en su shadow: el clic se le hace a ÉL (como la persona).
-    window.__peonClic = (sel: string): boolean => {
-      const nodo = buscar(document, sel);
-      if (!nodo) return false;
-      const interno = nodo.shadowRoot?.querySelector('button, .item, [role="menuitem"]') ?? null;
-      ((interno ?? nodo) as HTMLElement).click();
-      return true;
-    };
-  }, null);
-}
-
-/** Entra por la UI: abre el desplegable «Entrar» del kit, escribe la cédula y la clave y envía. */
-async function entrar(): Promise<void> {
-  await s.page.evaluate(() => {
-    const sombra = document.querySelector('peon-app')?.shadowRoot;
-    const boton = sombra?.querySelector('.entrar-ancho') as HTMLElement | null;
-    boton?.click();
-  }, null);
-  await esperar(s.page, () => !!window.__peonDeep?.('iswc-input#username'), 15_000);
-  await s.page.evaluate(({ cedula, clave }: { cedula: string; clave: string }) => {
-    const usuario = window.__peonDeep?.('iswc-input#username') as (HTMLElement & { value: string }) | null;
-    const contrasena = window.__peonDeep?.('iswc-input#password') as (HTMLElement & { value: string }) | null;
-    if (!usuario || !contrasena) throw new Error('no se encontraron los campos del acceso');
-    usuario.value = cedula;
-    contrasena.value = clave;
-    const enviar = window.__peonClic?.('iswc-button#btnSubmit') ?? false;
-    if (!enviar) throw new Error('no se encontró el botón de entrar');
-  }, { cedula: CEDULA, clave: CLAVE });
-  await esperar(s.page, () => !!document.querySelector('peon-app')?.shadowRoot?.querySelector('iswc-session-menu')?.hasAttribute('logged'), 20_000);
-}
-
-/** El estado del menú de sesión del panel (el que vive en el pie del panel). */
-function estadoMenu(): Promise<{ logged: boolean; nombre: string; subtitulo: string }> {
-  return s.page.evaluate(() => {
-    const menu = document.querySelector('peon-app')?.shadowRoot?.querySelector('iswc-session-menu');
-    return {
-      logged: !!menu?.hasAttribute('logged'),
-      nombre: menu?.getAttribute('name') ?? '',
-      subtitulo: menu?.getAttribute('subtitle') ?? '',
-    };
-  }, null);
-}
-
-/** La captura de un estado (para revisarla sin abrir el navegador). */
-async function captura(nombre: string): Promise<void> {
-  const dir = join(Deno.cwd(), 'tests', 'e2e', '.artifacts');
-  mkdirSync(dir, { recursive: true });
-  await s.page.screenshot({ path: join(dir, `${nombre}.png`), fullPage: true });
-}
-
-/** Los rótulos del menú lateral (las vistas visibles). */
-function vistas(): Promise<string[]> {
-  return s.page.evaluate(() => [...(document.querySelector('peon-app')?.shadowRoot?.querySelectorAll('.nav .item') ?? [])].map((b) => b.textContent?.trim() ?? ''), null);
-}
+let api: ApiPrueba | undefined;
 
 export default definirPruebas([
   {
-    nombre: 'sesión W-CAT-05 con sesión el menú de sesión muestra el estado logueado (nombre y rol)',
+    nombre: 'sesión W-CAT-05 entrar desde el desplegable y ver el nombre',
     categoria: 'what',
-    async correr({ expect, saltar }) {
-      if (!(await apiAmano())) {
-        saltar(`el API real no está a mano (${API}): no se puede probar la sesión`);
-        return;
-      }
-      await arrancar();
-      await instalarProfundo();
-      await entrar();
-      await captura('10-menu-logueado');
-      const m = await estadoMenu();
-      expect('el menú de sesión está logueado', m.logged, String(m.logged));
-      expect('el menú muestra el nombre del usuario', m.nombre === NOMBRE, m.nombre);
-      expect('el menú muestra el rol', m.subtitulo.length > 0, m.subtitulo);
-      expect('sin errores de consola', s.errores().length === 0, s.errores().join(' | '));
+    async correr({ expect }) {
+      // El shell está pintado y el menú de sesión está en el pie del panel.
+      await esperar(s.page, () => !!document.querySelector('peon-app')?.shadowRoot?.querySelector('iswc-session-menu'));
+      // El desplegable de sesión del panel: el botón «Entrar» abre el acceso del kit.
+      await actuar(s.page, { tipo: 'clic', selector: 'iswc-button.entrar-ancho' });
+      await esperarEn(s.page, 'iswc-login-dropdown[open]');
+      // Cédula y clave en el formulario del kit (`iswc-login` dentro del desplegable).
+      await actuar(s.page, { tipo: 'valor', selector: '#username', valor: CEDULA });
+      await actuar(s.page, { tipo: 'valor', selector: '#password', valor: CLAVE });
+      await actuar(s.page, { tipo: 'clic', selector: '#btnSubmit' });
+      // Con sesión, el menú muestra el nombre.
+      await esperarEn(s.page, 'iswc-session-menu[logged]');
+      const menu = await actuar(s.page, { tipo: 'texto', selector: 'iswc-session-menu' });
+      expect('el menú de sesión muestra el nombre', menu.texto.includes('Jeffrey'), menu.texto.slice(0, 160));
+      const nombre = await actuar(s.page, { tipo: 'atributo', selector: 'iswc-session-menu', nombre: 'name' });
+      expect('el menú lleva el nombre del administrador', nombre.texto.includes('Jeffrey Alexander'), nombre.texto);
+      const rol = await actuar(s.page, { tipo: 'texto', selector: 'iswc-session-menu' });
+      expect('el menú dice el rol', rol.texto.includes('Administración'), rol.texto.slice(0, 160));
     },
   },
   {
-    nombre: 'registro W-CAT-06 con sesión aparece «Registrar» y abre el formulario de nueva persona',
+    nombre: 'sesión W-CAT-06 registrar una persona y verla en Registros',
     categoria: 'what',
-    async correr({ expect, saltar }) {
-      if (!(await apiAmano())) {
-        saltar(`el API real no está a mano (${API}): no se puede probar la sesión`);
-        return;
-      }
-      await arrancar();
-      await instalarProfundo();
-      await entrar();
-      const v = await vistas();
-      expect('la vista «Registrar» está en el menú', v.includes('Registrar'), v.join('|'));
-      await s.page.evaluate(() => {
-        const boton = document.querySelector('peon-app')?.shadowRoot?.querySelector('.nav .item[data-vista="registro"]') as HTMLElement | null;
-        boton?.click();
-      }, null);
-      await esperar(s.page, () => !!document.querySelector('peon-app')?.shadowRoot?.querySelector('peon-registro'), 15_000);
+    async correr({ expect }) {
+      // Vista «Registrar» (en el menú del panel, solo con sesión).
+      await actuar(s.page, { tipo: 'clic', selector: 'button.item[data-vista="registro"]' });
+      await esperarEn(s.page, 'iswc-masked-input[data-campo="cedula"]');
+      await actuar(s.page, { tipo: 'valor', selector: 'iswc-masked-input[data-campo="cedula"]', valor: CEDULA_PERSONA });
+      await actuar(s.page, { tipo: 'valor', selector: 'iswc-input[data-campo="nombres"]', valor: NOMBRES });
+      await actuar(s.page, { tipo: 'valor', selector: 'iswc-input[data-campo="apellidos"]', valor: APELLIDOS });
+      await actuar(s.page, { tipo: 'marcado', selector: 'iswc-checkbox[data-campo="consentimiento"]', valor: true });
+      await actuar(s.page, { tipo: 'clic', selector: 'iswc-button[data-guardar]' });
+      // Guardado: la pantalla ofrece la ficha del último registro.
+      await esperarTexto(s.page, 'span[data-ultimo]');
+      const aviso = await esperarTexto(s.page, 'iswc-toast');
+      expect('avisa que quedó registrada', aviso.includes('registrada'), aviso.slice(0, 160));
+      // Y la persona aparece en «Registros».
+      await actuar(s.page, { tipo: 'clic', selector: 'button.item[data-vista="listado"]' });
+      await esperarEn(s.page, 'iswc-data-grid');
+      await esperarEn(s.page, '.cell[data-field="nombre"]');
+      const tabla = await actuar(s.page, { tipo: 'texto', selector: 'iswc-data-grid' });
+      expect('la persona aparece en la tabla', tabla.texto.includes(`${NOMBRES} ${APELLIDOS}`), tabla.texto.slice(0, 200));
+    },
+  },
+  {
+    nombre: 'sesión W-CAT-07 la ficha de la persona muestra el puesto verificado',
+    categoria: 'what',
+    async correr({ expect }) {
+      // Clic en la fila de la tabla → se abre la ficha (cajón derecho).
+      await actuar(s.page, { tipo: 'clic', selector: '.cell[data-field="nombre"]' });
+      await esperarEn(s.page, 'peon-ficha-persona');
+      await esperarEn(s.page, 'iswc-tab[panel="votacion"]');
+      await actuar(s.page, { tipo: 'clic', selector: 'iswc-tab[panel="votacion"]' });
+      await esperarEn(s.page, '.puesto[data-estado="verificado"]');
+      const ficha = await actuar(s.page, { tipo: 'texto', selector: 'peon-ficha-persona' });
+      expect('el puesto sale verificado', ficha.texto.includes('Verificado'), ficha.texto.slice(0, 200));
+      expect('sale el puesto de la cédula', ficha.texto.includes('Coliseo'), ficha.texto.slice(0, 200));
+      // Se cierra la ficha para no dejar el cajón encima de lo que sigue.
+      await actuar(s.page, { tipo: 'clic', selector: 'iswc-button.close-btn', dentro: 'iswc-drawer.ficha' });
+      await esperarAusente(s.page, 'iswc-drawer.ficha[open]');
+    },
+  },
+  {
+    nombre: 'sesión W-CAT-08 a 375 px la barra inferior tiene 5 botones y «Menú» abre el cajón',
+    categoria: 'what',
+    async correr({ expect }) {
+      await redimensionar(s.page, { ancho: 375, alto: 700 });
+      await esperarEn(s.page, 'nav.barra');
+      const botones = await actuar(s.page, { tipo: 'contar', selector: 'nav.barra button.pestana-barra' });
+      expect('la barra tiene como máximo 5 botones', Number(botones.texto) <= 5 && Number(botones.texto) >= 3, botones.texto);
+      const destinos = await actuar(s.page, { tipo: 'contar', selector: 'nav.barra .pestana-barra' });
+      expect('la barra tiene como máximo 5 destinos', Number(destinos.texto) <= 5, destinos.texto);
+      const barra = await actuar(s.page, { tipo: 'texto', selector: 'nav.barra' });
+      expect('la barra tiene el botón Menú', barra.texto.includes('Menú'), barra.texto.slice(0, 160));
+      // «Menú» abre el cajón con todas las vistas.
+      await actuar(s.page, { tipo: 'clic', selector: 'button.pestana-barra[data-menu]' });
+      await esperarEn(s.page, 'iswc-drawer.cajon[open]');
+      const cajon = await actuar(s.page, { tipo: 'texto', selector: 'iswc-drawer.cajon' });
+      expect('el cajón trae las vistas', cajon.texto.includes('Registros'), cajon.texto.slice(0, 200));
+      // Se cierra el cajón (el velo) y se vuelve al escritorio.
+      await actuar(s.page, { tipo: 'clic', selector: '.backdrop', dentro: 'iswc-drawer.cajon' });
+      await esperarAusente(s.page, 'iswc-drawer.cajon[open]');
+      await redimensionar(s.page, { ancho: 1280, alto: 800 });
+      await esperarAusente(s.page, 'nav.barra');
+    },
+  },
+  {
+    nombre: 'sesión W-CAT-09 salir y perder las vistas protegidas',
+    categoria: 'what',
+    async correr({ expect }) {
+      // El menú de sesión (no el del acceso): el desplegable de la sesión ya iniciada.
+      await actuar(s.page, { tipo: 'clic', selector: 'iswc-button.trigger', dentro: 'iswc-dropdown.menu' });
+      await esperarEn(s.page, 'iswc-dropdown-item.logout');
+      await actuar(s.page, { tipo: 'clic', selector: 'iswc-dropdown-item.logout' });
+      await esperarAusente(s.page, 'iswc-session-menu[logged]');
+      const nav = await actuar(s.page, { tipo: 'texto', selector: 'nav.nav' });
+      expect('desaparece la vista Registros', !nav.texto.includes('Registros'), nav.texto.slice(0, 200));
+      expect('desaparece la vista Registrar', !nav.texto.includes('Registrar'), nav.texto.slice(0, 200));
+      expect('siguen las vistas públicas', nav.texto.includes('Inicio') && nav.texto.includes('Noticias'), nav.texto.slice(0, 200));
+      const token = await s.page.evaluate(() => localStorage.getItem('peon:token'), null);
+      expect('no queda sesión guardada', token === null, String(token));
+    },
+  },
+  {
+    nombre: 'layout W-CAT-10 el documento nunca se desplaza',
+    categoria: 'what',
+    async correr({ expect }) {
       const r = await s.page.evaluate(() => {
-        const registro = document.querySelector('peon-app')?.shadowRoot?.querySelector('peon-registro');
-        const sombra = registro?.shadowRoot;
+        window.scrollTo(0, 500);
+        const se = document.scrollingElement;
         return {
-          titulo: sombra?.querySelector('.formulario h2')?.textContent?.trim() ?? '',
-          cedula: !!sombra?.querySelector('[data-campo="cedula"]'),
+          scrollTop: se ? se.scrollTop : -1,
+          html: document.documentElement.scrollTop,
+          body: document.body.scrollTop,
+          overflowHtml: getComputedStyle(document.documentElement).overflow,
+          overflowBody: getComputedStyle(document.body).overflow,
+          sobra: se ? se.scrollHeight - innerHeight : -1,
         };
       }, null);
-      await captura('11-registro');
-      expect('el formulario pide la cédula', r.cedula, String(r.cedula));
-      expect('el formulario explica el paso 1', r.titulo.includes('Cédula'), r.titulo);
-    },
-  },
-  {
-    nombre: 'perfil W-CAT-07 «Mi perfil» muestra los datos del usuario que entró',
-    categoria: 'what',
-    async correr({ expect, saltar }) {
-      if (!(await apiAmano())) {
-        saltar(`el API real no está a mano (${API}): no se puede probar la sesión`);
-        return;
-      }
-      await arrancar();
-      await instalarProfundo();
-      await entrar();
-      // «Ajustes» del menú de sesión: el desplegable del kit, abierto por su disparador.
-      await s.page.evaluate(() => {
-        window.__peonClic?.('iswc-dropdown:not([hidden]) > iswc-button[slot="trigger"]');
-      }, null);
-      await esperar(s.page, () => !!window.__peonDeep?.('iswc-dropdown:not([hidden])[open]'), 15_000);
-      await s.page.evaluate(() => {
-        window.__peonClic?.('iswc-dropdown-item[value="ajustes"]');
-      }, null);
-      await esperar(s.page, () => !!document.querySelector('peon-app')?.shadowRoot?.querySelector('peon-ajustes'), 15_000);
-      const p = await s.page.evaluate(() => {
-        const ajustes = document.querySelector('peon-app')?.shadowRoot?.querySelector('peon-ajustes');
-        const sombra = ajustes?.shadowRoot;
-        return {
-          datos: sombra?.querySelector('.datos')?.textContent ?? '',
-          persona: sombra?.querySelector('iswc-person')?.getAttribute('nombre') ?? '',
-        };
-      }, null);
-      await captura('12-perfil');
-      expect('el perfil muestra la cédula del usuario', p.datos.includes(CEDULA), p.datos.replace(/\s+/g, ' ').trim());
-      expect('el perfil muestra el nombre', p.persona === NOMBRE, p.persona);
-    },
-  },
-  {
-    nombre: 'móvil W-CAT-08 el cajón abre con el menú de sesión logueado y W-CAT-09 salir deja la app sin sesión',
-    categoria: 'what',
-    async correr({ expect, saltar }) {
-      if (!(await apiAmano())) {
-        saltar(`el API real no está a mano (${API}): no se puede probar la sesión`);
-        return;
-      }
-      await arrancar();
-      await instalarProfundo();
-      await entrar();
-      // Pantalla angosta: la app pasa a la barra inferior con el cajón («Menú»).
-      await s.page.setViewportSize?.(420, 780);
-      await esperar(s.page, () => !!document.querySelector('peon-app')?.shadowRoot?.querySelector('.barra'), 15_000);
-      await s.page.evaluate(() => {
-        const boton = document.querySelector('peon-app')?.shadowRoot?.querySelector('.barra [data-menu]') as HTMLElement | null;
-        boton?.click();
-      }, null);
-      await esperar(s.page, () => !!document.querySelector('peon-app')?.shadowRoot?.querySelector('iswc-drawer'), 15_000);
-      const cajon = await s.page.evaluate(() => {
-        const drawer = document.querySelector('peon-app')?.shadowRoot?.querySelector('iswc-drawer');
-        const menu = drawer?.querySelector('iswc-session-menu');
-        return { abierto: drawer?.hasAttribute('open') ?? false, logged: !!menu?.hasAttribute('logged') };
-      }, null);
-      await captura('13-cajon-movil');
-      expect('el cajón se abre', cajon.abierto, String(cajon.abierto));
-      expect('el menú de sesión del cajón está logueado', cajon.logged, String(cajon.logged));
-      // Salir: el desplegable del menú de sesión, su «Cerrar sesión».
-      await s.page.evaluate(() => {
-        window.__peonClic?.('iswc-dropdown:not([hidden]) > iswc-button[slot="trigger"]');
-      }, null);
-      await esperar(s.page, () => !!window.__peonDeep?.('iswc-dropdown:not([hidden])[open]'), 15_000);
-      await s.page.evaluate(() => {
-        window.__peonClic?.('iswc-dropdown-item[part="logout"]');
-      }, null);
-      await esperar(s.page, () => !localStorage.getItem('peon:token'), 20_000);
-      const salida = await s.page.evaluate(() => {
-        const menu = document.querySelector('peon-app')?.shadowRoot?.querySelector('iswc-session-menu');
-        return { token: localStorage.getItem('peon:token'), logged: !!menu?.hasAttribute('logged') };
-      }, null);
-      await captura('14-tras-salir');
-      expect('el token se borra al salir', salida.token === null, String(salida.token));
-      expect('el menú de sesión vuelve al estado sin sesión', !salida.logged, String(salida.logged));
+      expect('document.scrollingElement.scrollTop es 0', r.scrollTop === 0, String(r.scrollTop));
+      expect('html.scrollTop es 0', r.html === 0, String(r.html));
+      expect('body.scrollTop es 0', r.body === 0, String(r.body));
+      expect('html sin scroll', ['hidden', 'clip'].includes(r.overflowHtml), r.overflowHtml);
+      expect('body sin scroll', ['hidden', 'clip'].includes(r.overflowBody), r.overflowBody);
+      expect('el documento mide la ventana', r.sobra <= 0, String(r.sobra));
     },
   },
 ], {
   antes: async () => {
-    // La página de captura (mismo origen, sin app) para dejar el API elegido ANTES de que arranque la app.
-    s = await abrir('captura.html');
+    api = await arrancarApiPrueba();
+    s = await abrir('index.html', { api: api.base });
   },
   despues: async () => {
     await s?.cerrar();
+    await api?.apagar();
   },
 });

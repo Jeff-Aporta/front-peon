@@ -56,7 +56,7 @@ export const SHELL_CRITICO = ['iswc-icon', 'iswc-person', 'iswc-session-menu', '
 
 export const PREFIJO = 'peon';
 
-export const APP_TAGS = ['peon-acceso', 'peon-ficha-persona', 'peon-chat', 'peon-campana', 'peon-noticia', 'peon-app'] as const;
+export const APP_TAGS = ['peon-acceso', 'peon-ficha-persona', 'peon-asistente', 'peon-campana', 'peon-noticia', 'peon-app'] as const;
 
 export const VIEW_TAGS = {
   inicio: ['peon-inicio'],
@@ -66,7 +66,7 @@ export const VIEW_TAGS = {
   lider: ['peon-panel-lider'],
   miembros: ['peon-miembros'],
   perfiles: ['peon-perfiles'],
-  chat: ['peon-chat-vps'],
+  chat: ['peon-asistente-vps'],
   ajustes: ['peon-ajustes'],
 } as const satisfies Record<string, readonly `peon-${string}`[]>;
 

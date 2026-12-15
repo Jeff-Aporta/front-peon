@@ -38,11 +38,11 @@ todas las apps iswc.
 - [peon-acceso](src/js/components/peon/peon-acceso.md) — Formulario compacto - cambio obligatorio de la clave temporal (en un diálogo) o acceso por cédula y clave.
 - [peon-app](src/js/components/peon/peon-app.md) — Shell de Peón en Marcha. Úsalo una sola vez, en index.html: panel izquierdo (o barra inferior en el celular) y la vista activa.
 - [peon-campana](src/js/components/peon/peon-campana.md) — Notificaciones al estilo de Facebook: contador rojo, lista con avatar y hora relativa, Todas/No leídas, título con (n) y aviso del navegador.
-- [peon-chat](src/js/components/peon/peon-chat.md) — Chat con el VPS reutilizable, al estilo de WhatsApp: clip, campo con cámara, micrófono/enviar, soltar archivos; cita de noticia/fragmento y notas de voz transcritas.
+- [peon-asistente](src/js/components/peon/peon-asistente.md) — Chat con el asistente de la campaña sobre los componentes `crm-chat-*` del CRM (plugin): hilos, herramientas, puesto de la Registraduría, notas de voz y «Reportar un error».
 - [peon-ficha-persona](src/js/components/peon/peon-ficha-persona.md) — Ficha (diálogo) de una persona por su ref opaco: Datos, Votación y Bitácora.
 - [peon-noticia](src/js/components/peon/peon-noticia.md) — Lector y editor de una noticia o página de la campaña (Markdown con HTML e iswc-*), con menú contextual «Enviar al VPS para editar».
 - [peon-ajustes](view/ajustes/components/peon-ajustes.md) — Mi perfil, cambio de clave, sesión (servidor conectado y salir).
-- [peon-chat-vps](view/chat/components/peon-chat-vps.md) — Vista del chat con el VPS: monta el chat transversal `<peon-chat>`.
+- [peon-asistente-vps](view/chat/components/peon-asistente-vps.md) — Vista del asistente: monta el anfitrión del chat `<peon-asistente>` (el chat lo pintan los componentes `crm-chat-*` del CRM).
 - [peon-inicio](view/inicio/components/peon-inicio.md) — Portada de la campaña (candidato, accesos, últimas noticias, aviso legal), resumen del usuario y sus últimos registros.
 - [peon-panel-lider](view/lider/components/peon-panel-lider.md) — Estado del equipo y registros en vivo, sin recargar.
 - [peon-listado](view/listado/components/peon-listado.md) — Tabla de registros con búsqueda y filtros (municipio, puesto, estado).

@@ -95,11 +95,12 @@ function cajon(
 }
 
 /**
- * Abre el chat con el VPS en un cajón (desde cualquier pantalla), con el contexto citado: una noticia y el fragmento
- * que se quiere editar, o la pantalla desde donde se pidió. Requiere el permiso `chat_con_vps` (lo filtra quien llama).
+ * Abre el chat con el asistente en un cajón (desde cualquier pantalla), con el contexto citado: una noticia y el
+ * fragmento que se quiere editar, o la pantalla desde donde se pidió. Requiere el permiso `chat_con_vps` (lo filtra
+ * quien llama).
  */
 export function abrirChat(contexto: ContextoChat | null = null, borrador = ''): void {
-  const { cajon: c, hijo } = cajon('peon-drawer-chat', 'Asistente', 'peon-chat', { tamano: '80vw', redimensionable: true, clave: 'peon:cajon-chat' });
+  const { cajon: c, hijo } = cajon('peon-drawer-chat', 'Asistente', 'peon-asistente', { tamano: '80vw', redimensionable: true, clave: 'peon:cajon-chat' });
   // Hilo fijo del contexto (al editar una noticia se abre SOLO su chat, sin la lista de todos).
   Object.assign(hijo, { props: { contexto, compacto: true, hilo: '', hiloTitulo: null } });
   if (borrador) (hijo as HTMLElement & { borrador?(t: string): void }).borrador?.(borrador);

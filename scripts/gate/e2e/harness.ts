@@ -20,6 +20,11 @@
  *
  * Reglas: cada prueba afirma algo o se salta con motivo (nunca un verde vacío); se limpia lo que se
  * crea; credenciales fuera del repo (falta = salto con motivo).
+ *
+ * El DOM del kit vive en sombras ANIDAS (sesión → acceso → desplegable → formulario), así que el
+ * `querySelector` normal no llega: `actuar()` busca en profundidad (y `dentro` acota la búsqueda a
+ * la sombra de un componente). Los selectores son COMPUESTOS (sin combinadores): `matches()` no
+ * atraviesa sombras, y lo que hace falta es «el primero que exista».
  */
 import { localBrowser, Stagehand } from '@browserbasehq/stagehand';
 import { crearGeneradorMiniMax } from './minimax.ts';
@@ -47,10 +52,24 @@ const rutaEdge = (): string | undefined => {
 };
 
 /**
+ * Las opciones de `abrir`.
+ */
+export type OpcionesAbrir = {
+  /** Credenciales de `credencialesMiniMax()` para usar `stagehand.act()`/`extract()` (fuera del gate). */
+  llm?: CredencialesMiniMax;
+  /** API a la que debe apuntar el front (`localStorage['peon:api']`): para las pruebas con sesión. */
+  api?: string;
+  /** Tamaño inicial de la ventana (ancho y alto en píxeles). */
+  viewport?: { ancho: number; alto: number };
+};
+
+/**
  * Abre la ruta (relativa a la raíz de la app) y espera a que el arranque marque `data-app-ready`.
  * `llm`: credenciales de `credencialesMiniMax()` para usar `stagehand.act()`/`extract()` (fuera del gate).
+ * `api`: deja el front apuntando a esa API (y recarga) antes de devolver.
+ * `viewport`: el tamaño inicial de la ventana (ancho y alto en píxeles).
  */
-export async function abrir(ruta = 'index.html', opciones: { llm?: CredencialesMiniMax } = {}) {
+export async function abrir(ruta = 'index.html', opciones: OpcionesAbrir = {}) {
   const base = Deno.env.get('E2E_BASE_URL') ?? 'http://127.0.0.1:8851/';
   const browser = await localBrowser.launch({ headless: Deno.env.get('E2E_HEADLESS') !== 'false', executablePath: rutaEdge() });
   // Stagehand 4.1 exige adjuntar el navegador antes de usar su contexto. Sin modelo por defecto: el gate
@@ -72,6 +91,8 @@ export async function abrir(ruta = 'index.html', opciones: { llm?: CredencialesM
   await page.goto(new URL(ruta, base).href, { waitUntil: 'load' });
   // La app marca `data-app-ready` al terminar el arranque (o a los 6 s por su watchdog).
   await esperar(page, () => document.documentElement.hasAttribute('data-app-ready'), 15_000);
+  if (opciones.viewport) await redimensionar(page, opciones.viewport);
+  if (opciones.api) await apuntarApi(page, opciones.api, ruta, base);
   return {
     page,
     stagehand,
@@ -81,6 +102,54 @@ export async function abrir(ruta = 'index.html', opciones: { llm?: CredencialesM
       await browser.close().catch(() => {});
     },
   };
+}
+
+/**
+ * Deja el front apuntando a la API indicada y recarga la página.
+ *
+ *   localStorage['peon:api']            → la API en línea (la que el front elige si es local).
+ *   sessionStorage['peon:api-elegida']  → la API YA elegida: sin esto el front probaría primero la
+ *                                          API de desarrollo (`http://<host>:8098/api`), que en la
+ *                                          máquina de pruebas puede estar levantada, y la prueba
+ *                                          dejaría de ser determinista.
+ */
+async function apuntarApi(page: Pagina, api: string, ruta: string, base: string): Promise<void> {
+  // La API tiene que responder DESDE la página (otro origen: CORS). Si «localhost» no resuelve hacia ella
+  // (puede apuntar a IPv6 y el servidor escuchar en IPv4), se usa el 127.0.0.1 de la MISMA API.
+  const destino = await page.evaluate(async (apiBase: string) => {
+    const responde = async (d: string): Promise<boolean> => {
+      const ctl = new AbortController();
+      const limite = setTimeout(() => ctl.abort(), 3000);
+      try {
+        const r = await fetch(`${d}/info`, { signal: ctl.signal });
+        return r.ok;
+      } catch {
+        return false;
+      } finally {
+        clearTimeout(limite);
+      }
+    };
+    if (await responde(apiBase)) return apiBase;
+    const alterno = apiBase.replace('//localhost:', '//127.0.0.1:');
+    return (await responde(alterno)) ? alterno : '';
+  }, api);
+  if (!destino) throw new Error(`harness: la API de prueba (${api}) no responde desde la página`);
+  if (destino !== api) console.log(`[e2e] la API de prueba se usa en ${destino} (${api} no resolvía)`);
+  await page.evaluate((destino: string) => {
+    localStorage.setItem('peon:api', destino);
+    sessionStorage.setItem('peon:api-elegida', destino);
+    localStorage.removeItem('peon:token');
+    localStorage.setItem('peon:vista', 'inicio');
+  }, destino);
+  await page.goto(new URL(ruta, base).href, { waitUntil: 'load' });
+  await esperar(page, () => document.documentElement.hasAttribute('data-app-ready'), 15_000);
+}
+
+/** Cambia el tamaño de la ventana (móvil ↔ escritorio); la app se repinta sola (media query). */
+export async function redimensionar(page: Pagina, tamano: { ancho: number; alto: number }): Promise<void> {
+  const fijar = page.setViewportSize;
+  if (typeof fijar !== 'function') throw new Error('harness: el navegador no permite cambiar el tamaño de la ventana');
+  await fijar.call(page, tamano.ancho, tamano.alto);
 }
 
 /** El texto de un error de consola: los argumentos del evento CDP, uno por línea. */
@@ -125,4 +194,148 @@ export function enSombra(page: Pagina, ruta: string[], que: 'text' | 'existe' | 
     }
     return que === 'text' ? (nodo?.textContent ?? '').trim() : true;
   }, { ruta, que });
+}
+
+/* ── Utilidades de página (el DOM del kit vive en sombras anidadas) ───────────────────────────── */
+
+/** Acción sobre la página. `dentro` acota la búsqueda a la sombra del elemento que casa con él. */
+export type Accion =
+  | { tipo: 'existe'; selector: string; dentro?: string }
+  | { tipo: 'texto'; selector: string; dentro?: string }
+  | { tipo: 'contar'; selector: string; dentro?: string }
+  | { tipo: 'clic'; selector: string; dentro?: string }
+  | { tipo: 'valor'; selector: string; valor: string; dentro?: string }
+  | { tipo: 'marcado'; selector: string; valor: boolean; dentro?: string }
+  | { tipo: 'atributo'; selector: string; nombre: string; dentro?: string };
+
+/**
+ * Ejecuta una acción dentro del navegador y devuelve `{ ok, texto }`.
+ * La búsqueda es en profundidad (documento + todas las sombras); los selectores son compuestos.
+ */
+export function actuar(page: Pagina, accion: Accion): Promise<{ ok: boolean; texto: string }> {
+  return page.evaluate((a: Accion) => {
+    // Todos los elementos del alcance, INCLUDING los que viven dentro de las sombras.
+    const elementos = (raiz: ParentNode): Element[] => {
+      const salida: Element[] = [];
+      const visitar = (nodo: ParentNode): void => {
+        for (const e of Array.from(nodo.querySelectorAll('*'))) {
+          salida.push(e);
+          if (e.shadowRoot) visitar(e.shadowRoot);
+        }
+      };
+      visitar(raiz);
+      return salida;
+    };
+    const casa = (e: Element, selector: string): boolean => {
+      try {
+        return e.matches(selector);
+      } catch {
+        return false;
+      }
+    };
+    // El texto de un elemento, contando lo de sus sombras y lo que llega por las ranuras.
+    const texto = (el: Element): string => {
+      const partes: string[] = [];
+      const recorrer = (nodo: Node): void => {
+        for (const hijo of Array.from(nodo.childNodes)) {
+          if (hijo.nodeType === 3) {
+            partes.push(hijo.nodeValue ?? '');
+            continue;
+          }
+          if (!(hijo instanceof Element)) continue;
+          if (hijo.localName === 'slot') {
+            for (const asignado of Array.from((hijo as HTMLSlotElement).assignedNodes({ flatten: true }))) recorrer(asignado);
+            continue;
+          }
+          if (hijo.shadowRoot) recorrer(hijo.shadowRoot);
+          else recorrer(hijo);
+        }
+      };
+      recorrer(el);
+      return partes.join(' ').replace(/\s+/g, ' ').trim();
+    };
+    // El control que hay que pulsar dentro de un componente del kit (el que lleva el manejador).
+    const pulsable = (el: Element): HTMLElement => {
+      const sombra = el.shadowRoot;
+      if (!sombra) return el as HTMLElement;
+      const enRanura = (e: Element): boolean => e.closest('slot') !== null;
+      for (const sel of ['[role="menuitem"]', 'button', '[part="base"]', '[part="button"]', '.trigger', '.item']) {
+        const dentro = sombra.querySelector(sel);
+        if (dentro && !enRanura(dentro)) return dentro as HTMLElement;
+      }
+      return el as HTMLElement;
+    };
+    // El alcance de la búsqueda: el documento, o la sombra del elemento que casa con `dentro`.
+    const alcance = (dentro?: string): ParentNode | null => {
+      if (!dentro) return document;
+      const host = elementos(document).find((e) => casa(e, dentro));
+      if (!host) return null;
+      return host.shadowRoot ?? host;
+    };
+    const buscar = (selector: string, dentro?: string): Element | null => {
+      const base = alcance(dentro);
+      if (!base) return null;
+      return elementos(base).find((e) => casa(e, selector)) ?? null;
+    };
+    const el = buscar(a.selector, a.dentro);
+    if (!el) return { ok: false, texto: '' };
+    switch (a.tipo) {
+      case 'existe':
+      case 'texto':
+        return { ok: true, texto: texto(el) };
+      case 'contar': {
+        const base = alcance(a.dentro);
+        if (!base) return { ok: false, texto: '0' };
+        return { ok: true, texto: String(elementos(base).filter((e) => casa(e, a.selector)).length) };
+      }
+      case 'clic':
+        pulsable(el).click();
+        return { ok: true, texto: '' };
+      case 'valor': {
+        const control = el as HTMLElement & { value?: unknown };
+        control.value = a.valor;
+        return { ok: true, texto: String(control.value ?? '') };
+      }
+      case 'marcado': {
+        const control = el as HTMLElement & { checked?: boolean };
+        control.checked = a.valor;
+        return { ok: true, texto: String(control.checked) };
+      }
+      case 'atributo':
+        return { ok: true, texto: el.getAttribute(a.nombre) ?? '' };
+    }
+  }, accion);
+}
+
+/** Espera a que un selector aparezca (búsqueda en profundidad). */
+export async function esperarEn(page: Pagina, selector: string, timeoutMs = 10_000, dentro?: string): Promise<void> {
+  const fin = Date.now() + timeoutMs;
+  while (Date.now() < fin) {
+    const r = await actuar(page, { tipo: 'existe', selector, dentro });
+    if (r.ok) return;
+    await new Promise((res) => setTimeout(res, 100));
+  }
+  throw new Error(`harness: no apareció "${selector}" en ${timeoutMs} ms`);
+}
+
+/** Espera a que un selector desaparezca (búsqueda en profundidad). */
+export async function esperarAusente(page: Pagina, selector: string, timeoutMs = 10_000, dentro?: string): Promise<void> {
+  const fin = Date.now() + timeoutMs;
+  while (Date.now() < fin) {
+    const r = await actuar(page, { tipo: 'contar', selector, dentro });
+    if (r.ok && r.texto === '0') return;
+    await new Promise((res) => setTimeout(res, 100));
+  }
+  throw new Error(`harness: "${selector}" sigue ahí después de ${timeoutMs} ms`);
+}
+
+/** Espera a que un elemento tenga texto (no vacío) y lo devuelve. */
+export async function esperarTexto(page: Pagina, selector: string, timeoutMs = 10_000, dentro?: string): Promise<string> {
+  const fin = Date.now() + timeoutMs;
+  while (Date.now() < fin) {
+    const r = await actuar(page, { tipo: 'texto', selector, dentro });
+    if (r.ok && r.texto.trim()) return r.texto;
+    await new Promise((res) => setTimeout(res, 100));
+  }
+  throw new Error(`harness: "${selector}" sigue sin texto después de ${timeoutMs} ms`);
 }

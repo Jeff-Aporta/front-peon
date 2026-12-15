@@ -160,6 +160,23 @@ export const PeonChatPropsSchema = z.object({
 });
 export type PeonChatProps = z.infer<typeof PeonChatPropsSchema>;
 
+/**
+ * `<peon-asistente>`: el anfitrión del chat con el asistente (vista, cajón o embebido).
+ * `contexto` = noticia/fragmento/pantalla citados.
+ *
+ * Es el chat de peon con la conversación pintada por el plugin `crm-chat-*` del CRM (F5): las mismas
+ * `props` que el chat propio, que queda sustituido por este.
+ */
+export const PeonAsistentePropsSchema = z.object({
+  contexto: ContextoChatSchema.nullable().default(null),
+  compacto: z.boolean().default(false),
+  /** Hilo fijo (contexto de la conversación): «general», «noticia:12», «pagina:inicio». Vacío = se deduce del contexto. */
+  hilo: z.string().default(''),
+  /** Título del hilo (se guarda en la lista de chats). */
+  hiloTitulo: z.string().nullable().default(null),
+});
+export type PeonAsistenteProps = z.infer<typeof PeonAsistentePropsSchema>;
+
 /** `<peon-campana>`: campana con contador (en el panel). `compacta` = solo el ícono (panel colapsado). */
 export const PeonCampanaPropsSchema = z.object({
   compacta: z.boolean().default(false),
@@ -308,3 +325,168 @@ export const ZAvisoSchema = z.looseObject({
   datos: z.record(z.string(), z.unknown()).optional(),
 });
 export type Aviso = z.infer<typeof ZAvisoSchema>;
+
+/* ── Los datos del chat con el asistente (API de peon) ──────────────────────── */
+
+/**
+ * Un adjunto que se sube con un mensaje (el archivo vive en el API; aquí solo su referencia).
+ *
+ * Antes vivían en `consts/schemas/asistente.schemas.ts` (carpeta que ya no existe: los tipos van en
+ * este fichero o en el `schemas.ts` del área que los usa).
+ */
+export const AdjuntoSchema = z.object({
+  id: z.number(),
+  nombre: z.string(),
+  tipo: z.string(),
+  tamano: z.number(),
+});
+export type Adjunto = z.infer<typeof AdjuntoSchema>;
+
+/** El widget de «grilling» del asistente (opciones, texto libre o feedback). */
+export const WidgetSchema = z.object({
+  tipo: z.enum(['opciones', 'texto', 'feedback']),
+  pregunta: z.string(),
+  opciones: z.array(z.string()).optional(),
+  multiple: z.boolean().optional(),
+  placeholder: z.string().optional(),
+});
+export type Widget = z.infer<typeof WidgetSchema>;
+
+/** Una línea del chat: la escribió la persona (`usuario`) o el asistente (`vps`). */
+export const LineaSchema = z.object({
+  id: z.number(),
+  autor: z.enum(['usuario', 'vps']),
+  texto: z.string(),
+  creado: z.string(),
+  hilo: z.string().optional(),
+  widget: WidgetSchema.nullish(),
+  adjuntos: z.array(AdjuntoSchema).optional(),
+});
+export type Linea = z.infer<typeof LineaSchema>;
+
+/** Un hilo (una conversación) del usuario: «general», «noticia:12», «pagina:inicio»… */
+export const HiloSchema = z.object({
+  id: z.number(),
+  clave: z.string(),
+  titulo: z.string(),
+  ultimo: z.string().nullable(),
+  mensajes: z.number(),
+  actualizado: z.string(),
+});
+export type Hilo = z.infer<typeof HiloSchema>;
+
+/** Lo que devuelve `GET chat`: las líneas de un hilo y si hay más. */
+export const ChatSchema = z.object({
+  canal: z.boolean(),
+  hayMas: z.boolean(),
+  lineas: z.array(LineaSchema),
+});
+export type Chat = z.infer<typeof ChatSchema>;
+
+/** Lo que devuelve `POST chat`: si salió el mensaje y las líneas nuevas (la del usuario y la respuesta). */
+export const EnvioChatSchema = z.object({
+  enviado: z.boolean(),
+  lineas: z.array(LineaSchema),
+});
+export type EnvioChat = z.infer<typeof EnvioChatSchema>;
+
+/** Un archivo que se espera en el campo: se manda al API como datos en base64 (nunca una ruta local). */
+export const PendienteSchema = z.object({
+  nombre: z.string(),
+  tipo: z.string(),
+  tamano: z.number(),
+  datos: z.string(),
+  /** Es una nota de voz (se transcribe en vivo mientras se graba). */
+  voz: z.boolean().optional(),
+});
+export type Pendiente = z.infer<typeof PendienteSchema>;
+
+/* ── El reporte de errores (plugin `errores` de DER) ────────────────────────── */
+
+/** El cuerpo de `POST errores/reportar` (plugin `errores` de DER). */
+export const ReporteErrorSchema = z.object({
+  titulo: z.string().max(200).optional(),
+  descripcion: z.string().max(20000),
+  severidad: z.enum(['baja', 'media', 'alta']).optional(),
+});
+export type ReporteError = z.infer<typeof ReporteErrorSchema>;
+
+/* ── El plugin del CRM (el chat de peon es el del CRM) ──────────────────────── */
+
+/**
+ * El plugin del CRM: `loadPlugin` del loader de iswc-base (capa 2 del kit) enruta a la app por
+ * repo + SHA + prefijo. El SHA es FIJO (40 hex, nunca `main`, ni un SHA corto).
+ */
+export const PluginCrmSchema = z.object({
+  /** Identificador de la app (minúsculas, dígitos y guiones): `crm`. */
+  app: z.string().regex(/^[a-z][a-z0-9-]*$/),
+  /** `dueño/repo` del repo de GitHub donde vive la app. */
+  repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/),
+  /** Commit de 40 hex (nunca `main`, ni un SHA corto). */
+  sha: z.string().regex(/^[0-9a-f]{40}$/),
+  /** Prefijo de los tags de la app (con guion final): `crm-`. */
+  prefijo: z.string().regex(/^[a-z][a-z0-9]*-$/),
+  /** Carpeta publicada del `dist/cdn/` dentro del repo (el CRM es un monorepo). */
+  ruta: z.string().min(1),
+});
+export type PluginCrm = z.infer<typeof PluginCrmSchema>;
+
+/** Los tags del chat del CRM que peon monta (la vista `cliente` del manifiesto del CRM). */
+export const TAGS_CHAT_CRM = [
+  'crm-chat-conversacion',
+  'crm-chat-mensaje',
+  'crm-chat-compositor',
+  'crm-chat-adjuntos',
+  'crm-chat-presentador',
+] as const;
+
+/**
+ * El mensaje que peon le pasa a `<crm-chat-conversacion modo="cliente">`. Es la forma del CRM
+ * (`Mensaje`): el `id` es texto, `direccion` decide de qué lado se pinta y `origen` quién lo mandó.
+ */
+export const MensajeCrmSchema = z.object({
+  id: z.string(),
+  direccion: z.enum(['entrante', 'saliente']),
+  origen: z.enum(['cliente', 'usuario', 'bot']),
+  iusuario: z.string().nullable().default(null),
+  rol: z.string().nullish(),
+  autor: z.string().nullish(),
+  tipo: z.string().default('texto'),
+  texto: z.string().nullable().default(null),
+  contenido: z.unknown().nullable().default(null),
+  ireply: z.string().nullable().default(null),
+  estado: z.string().default('enviado'),
+  error: z.string().nullable().default(null),
+  fh: z.string(),
+});
+export type MensajeCrm = z.infer<typeof MensajeCrmSchema>;
+
+/** El adjunto que el compositor del CRM entrega en modo cliente: los bytes viven en el `blob`. */
+export const AdjuntoCrmSchema = z.object({
+  id: z.string(),
+  nombre: z.string(),
+  mime: z.string(),
+  bytes: z.number(),
+  tipo: z.string(),
+  duracion: z.number(),
+  /** Los bytes del archivo (locales): el anfitrión decide si lo sube. */
+  blob: z.instanceof(Blob).optional(),
+});
+export type AdjuntoCrm = z.infer<typeof AdjuntoCrmSchema>;
+
+/** Lo que emite el compositor del CRM en modo cliente: `{ texto, adjuntos, cita }`. */
+export const EnvioChatCrmSchema = z.object({
+  texto: z.string(),
+  adjuntos: z.array(AdjuntoCrmSchema),
+  cita: z.string().nullable(),
+});
+export type EnvioChatCrm = z.infer<typeof EnvioChatCrmSchema>;
+
+/** Lo que emite el compositor del CRM al cerrar una grabación: la nota, con sus bytes. */
+export const NotaChatCrmSchema = z.object({
+  nombre: z.string(),
+  mime: z.string(),
+  bytes: z.number(),
+  duracion: z.number(),
+});
+export type NotaChatCrm = z.infer<typeof NotaChatCrmSchema>;

@@ -1,8 +1,9 @@
-// @contexto PROMPT-CLAUDE.md §4 (vista 9 · Chat con el VPS) · PLAN Fase 5b · HANDOFF §2b punto 5
+// @contexto specs/foundation/30-asistente-y-plugin.md · D:/VPS/specs/ecosistema-plugins-crm.md (F5)
 /**
- * <peon-chat-vps> — la vista «Chat con el VPS» (permiso `chat_con_vps`, nace apagado). Solo arma la pestaña y
- * monta el chat transversal `<peon-chat>` (el mismo del cajón que se abre desde las noticias y desde Inicio).
- * Inicio puede dejar un borrador en `sessionStorage['peon:chat-borrador']`: lo recoge `<peon-chat>`.
+ * <peon-asistente-vps> — la vista «Asistente» (permiso `chat_con_vps`, nace apagada). Solo arma la pestaña y
+ * monta el anfitrión del chat `<peon-asistente>` (el mismo del cajón que se abre desde las noticias y desde
+ * Inicio): el chat lo pintan los componentes `crm-chat-*` del CRM, cargados como plugin.
+ * Inicio puede dejar un borrador en `sessionStorage['peon:chat-borrador']`: lo recoge `<peon-asistente>`.
  */
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
@@ -10,10 +11,10 @@ import { Componente } from '../../../src/js/base/componente.js';
 import type { VistaProps } from '../../../src/js/consts/schemas.js';
 import { grupoPestanas } from '../../../src/js/core/pestanas.js';
 
-class PeonChatVps extends Componente<VistaProps> {
-  static tag = 'peon-chat-vps';
+class PeonAsistenteVps extends Componente<VistaProps> {
+  static tag = 'peon-asistente-vps';
   static css = css;
-  static deps = ['iswc-tab-group', 'peon-chat'];
+  static deps = ['iswc-tab-group', 'peon-asistente'];
 
   protected override inicial(): VistaProps {
     return { pestana: '' };
@@ -21,7 +22,7 @@ class PeonChatVps extends Componente<VistaProps> {
 
   protected override pintar(root: ShadowRoot, props: VistaProps): void {
     root.append(grupoPestanas('chat', props.pestana, () => {
-      const chat = document.createElement('peon-chat');
+      const chat = document.createElement('peon-asistente');
       chat.className = 'chat-vista';
       Object.assign(chat, { props: { contexto: null, compacto: false } });
       return chat;
@@ -31,4 +32,4 @@ class PeonChatVps extends Componente<VistaProps> {
   }
 }
 
-define(PeonChatVps);
+define(PeonAsistenteVps);

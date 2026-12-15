@@ -1,19 +1,20 @@
 ---
-name: peon-chat-vps
-description: Vista del chat con el VPS: monta el chat transversal `<peon-chat>`.
+name: peon-asistente-vps
+description: Vista del asistente: monta el anfitrión del chat `<peon-asistente>` (el chat lo pintan los componentes `crm-chat-*` del CRM).
 ---
 
-# `<peon-chat-vps>`
+# `<peon-asistente-vps>`
 
-Vista del chat con el VPS: monta el chat transversal `<peon-chat>`.
+Vista del asistente: monta el anfitrión del chat `<peon-asistente>` (el chat lo pintan los componentes
+`crm-chat-*` del CRM, cargados como plugin).
 
-- **Cuándo usarlo:** Lo monta `<peon-app>` al elegir «Chat con el VPS».
+- **Cuándo usarlo:** Lo monta `<peon-app>` al elegir «Asistente».
 - **Cuándo no:** No la montes dentro de otra vista: se cambia con `ir(vista, pestana)`.
 
 ## Anatomía
 
 ```
-<peon-chat-vps>
+<peon-asistente-vps>
   #shadow-root
     <iswc-tab-group url-key="chat">   ← pestañas del catálogo (core/catalogos.ts), paneles perezosos
       chat
@@ -40,8 +41,8 @@ Vista del chat con el VPS: monta el chat transversal `<peon-chat>`.
 ## Ejemplos
 
 ```html
-<peon-chat-vps></peon-chat-vps>
+<peon-asistente-vps></peon-asistente-vps>
 <script type="module">
-  document.querySelector('peon-chat-vps').props = {"pestana": "chat"};
+  document.querySelector('peon-asistente-vps').props = {"pestana": "chat"};
 </script>
 ```

@@ -12,10 +12,11 @@
   container-type: inline-size;
 }
 
+/* Filas: cabeza · buscar · hilos · herramientas · aviso · borrador · (lista | conversación del CRM) · escribir. */
 .chat {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto auto auto auto minmax(8em, 1fr) auto;
+  grid-template-rows: auto auto auto auto auto auto minmax(8em, 1fr) auto;
   gap: t.esp(2);
   height: 100%;
   min-height: 0;
@@ -64,6 +65,32 @@
   font-size: 0.85em;
 
   .texto { @include m.una-linea; }
+}
+.aviso:empty { display: none; }
+
+/* El borrador pendiente (lo que las herramientas dejan listo): con el plugin del CRM el campo es del CRM,
+   así que el borrador queda a la vista y se manda con un toque. */
+.borrador-caja:empty { display: none; }
+.borrador {
+  display: flex;
+  align-items: center;
+  gap: t.esp(1);
+  padding: t.esp(1) t.esp(2);
+  border: 1px solid var(--peon-morado-borde);
+  border-radius: t.radio(sm);
+  background: var(--peon-morado-suave);
+  font-size: 0.85em;
+
+  .texto { @include m.una-linea; flex: 1; min-width: 0; }
+}
+
+/* La conversación del CRM (plugin): la pieza manda en su alto; el chat solo la aloja. */
+.superficie-crm {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+
+  crm-chat-conversacion { display: block; height: 100%; min-height: 0; }
 }
 
 .lineas {
@@ -403,11 +430,12 @@ audio { max-width: 100%; height: 2.25em; }
 }
 .anteriores {
   @include m.toque;
-  align-self: center;
+  align-self: start;
   display: inline-flex;
   align-items: center;
   gap: t.esp(1);
-  padding: t.esp(1) t.esp(3);
+  min-height: 2.2em;
+  padding: 0 t.esp(3);
   border: 1px solid var(--iswc-border-soft);
   border-radius: 999px;
   background: var(--iswc-bg);
@@ -415,6 +443,8 @@ audio { max-width: 100%; height: 2.25em; }
   font: inherit;
   font-size: 0.82em;
   cursor: pointer;
+
+  &[disabled] { opacity: 0.6; cursor: progress; }
 }
 
 /* Widgets de grilling (el asistente pregunta para entender). */
@@ -440,7 +470,7 @@ audio { max-width: 100%; height: 2.25em; }
 }
 .enviar-w { background: var(--peon-morado); color: #fff; justify-self: start; }
 .fila-w { display: flex; gap: t.esp(1); }
-.texto-w { flex: 1; min-width: 0; padding: t.esp(1) t.esp(3); border: 1px solid var(--iswc-border-soft); border-radius: 999px; font: inherit; }
+.texto-w { flex: 1; min-width: 0; padding: t.esp(1) t.esp(2); border: 1px solid var(--iswc-border-soft); border-radius: t.radio(sm); background: var(--iswc-bg); color: inherit; font: inherit; }
 
 /* Dónde estamos (el asistente se abrió desde una vista o una publicación). */
 .donde { display: flex; gap: t.esp(2); align-items: flex-start; padding: t.esp(2) t.esp(3); border-radius: 0.8em; background: var(--peon-morado-suave); }
@@ -482,3 +512,6 @@ audio { max-width: 100%; height: 2.25em; }
   border-color: var(--iswc-color-contrast);
   background: var(--iswc-contrast-soft);
 }
+
+/* El diálogo de «Reportar un error». */
+.dialogo-reporte .nota { margin: 0 0 t.esp(2); opacity: 0.8; font-size: 0.85em; }
