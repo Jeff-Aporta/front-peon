@@ -53,6 +53,8 @@ todas las apps iswc.
 
 ## Documentación
 
+- [010-Mapa-de-vistas](docs/020-Vistas/010-Mapa-de-vistas.md) — Las pantallas del front en un diagrama (SVG y PNG).
+
 - [README](README.md) — App de web components (vanilla, sin framework) sobre el kit
 
 <!-- FIN ÍNDICE GENERADO POR migrar-agents.mjs -->
