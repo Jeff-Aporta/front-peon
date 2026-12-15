@@ -26,6 +26,7 @@
 | --- | --- |
 | [`foundation/10-plataforma.md`](foundation/10-plataforma.md) | Producto, tareas Deno, build, pines, shell |
 | [`foundation/20-componentes-y-vistas.md`](foundation/20-componentes-y-vistas.md) | Anatomía, registro, catálogo de componentes y vistas |
+| [`foundation/30-asistente-y-plugin.md`](foundation/30-asistente-y-plugin.md) | El asistente (chat del CRM como plugin) y el reporte de errores |
 | [`foundation/70-pruebas-gate-y-sync.md`](foundation/70-pruebas-gate-y-sync.md) | Pruebas, gate y sync |
 
 Añade una spec por dominio de la app (`30-…`, `40-…`) con el formato de `foundation/_BRIEF.md`.

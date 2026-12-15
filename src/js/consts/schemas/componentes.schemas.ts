@@ -37,8 +37,8 @@ export const VistaPropsSchema = z.object({
 });
 export type VistaProps = z.infer<typeof VistaPropsSchema>;
 
-/** `<peon-chat>`: chat con el VPS reutilizable (vista, cajón o embebido). `contexto` = noticia/fragmento/pantalla citados. */
-export const PeonChatPropsSchema = z.object({
+/** `<peon-asistente>`: chat con el asistente (vista, cajón o embebido). `contexto` = noticia/fragmento/pantalla citados. */
+export const PeonAsistentePropsSchema = z.object({
   contexto: ContextoChatSchema.nullable().default(null),
   compacto: z.boolean().default(false),
   /** Hilo fijo (contexto de la conversación): «general», «noticia:12», «pagina:inicio». Vacío = se deduce del contexto. */
@@ -46,7 +46,7 @@ export const PeonChatPropsSchema = z.object({
   /** Título del hilo (se guarda en la lista de chats). */
   hiloTitulo: z.string().nullable().default(null),
 });
-export type PeonChatProps = z.infer<typeof PeonChatPropsSchema>;
+export type PeonAsistenteProps = z.infer<typeof PeonAsistentePropsSchema>;
 
 /** `<peon-campana>`: campana con contador (en el panel). `compacta` = solo el ícono (panel colapsado). */
 export const PeonCampanaPropsSchema = z.object({

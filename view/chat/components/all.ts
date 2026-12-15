@@ -1,1 +1,1 @@
-import './peon-chat-vps.js';
+import './peon-asistente-vps.js';

@@ -20,7 +20,7 @@ export const VISTAS: Vista[] = [
     pestanas: [{ id: 'campana', titulo: 'Campaña', icono: 'mdi:flag-variant-outline', publica: true }, { id: 'resumen', titulo: 'Mi resumen', icono: 'mdi:view-dashboard-outline' }, { id: 'recientes', titulo: 'Mis registros', icono: 'mdi:history' }],
   },
   {
-    id: 'chat', titulo: 'Asistente', icono: 'mdi:message-text-outline', tag: 'peon-chat-vps', visible: (u) => p(u, 'chat_con_vps'),
+    id: 'chat', titulo: 'Asistente', icono: 'mdi:message-text-outline', tag: 'peon-asistente-vps', visible: (u) => p(u, 'chat_con_vps'),
     pestanas: [{ id: 'chat', titulo: 'Conversación', icono: 'mdi:chat-processing-outline' }],
   },
   {

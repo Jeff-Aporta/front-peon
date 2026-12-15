@@ -1,0 +1,517 @@
+@use "tokens" as t;
+@use "mixins" as m;
+@use "md";
+
+/* El chat llena el alto que le dé su contenedor (vista, cajón o embebido): solo desplaza la lista de mensajes. */
+:host {
+  @include m.host-bloque;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  min-height: 22em;
+  container-type: inline-size;
+}
+
+/* Filas: cabeza · buscar · hilos · herramientas · aviso · borrador · (lista | conversación del CRM) · escribir. */
+.chat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto auto auto minmax(8em, 1fr) auto;
+  gap: t.esp(2);
+  height: 100%;
+  min-height: 0;
+}
+
+.herramientas {
+  display: flex;
+  gap: t.esp(1);
+  overflow-x: auto;
+  padding-bottom: t.esp(1);
+  scrollbar-width: thin;
+}
+
+.herramienta {
+  @include m.toque;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: t.esp(1);
+  height: 2.1em;
+  padding: 0 t.esp(3);
+  border: 1px solid var(--iswc-border-soft);
+  border-radius: 999px;
+  background: var(--iswc-bg);
+  color: inherit;
+  font: inherit;
+  font-size: 0.85em;
+  white-space: nowrap;
+  cursor: pointer;
+
+  iswc-icon { color: var(--iswc-brand); }
+  &:hover { border-color: var(--iswc-brand); background: var(--iswc-brand-soft); }
+  &:focus-visible { outline: 0.15em solid var(--iswc-color-contrast); }
+}
+
+.aviso {
+  display: flex;
+  align-items: center;
+  gap: t.esp(2);
+  height: 2.25em;
+  margin: 0;
+  padding: 0 t.esp(3);
+  border: 1px solid var(--iswc-border-soft);
+  border-inline-start: 0.2em solid var(--iswc-color-warning, var(--iswc-color-contrast));
+  border-radius: t.radio(sm);
+  font-size: 0.85em;
+
+  .texto { @include m.una-linea; }
+}
+.aviso:empty { display: none; }
+
+/* El borrador pendiente (lo que las herramientas dejan listo): con el plugin del CRM el campo es del CRM,
+   así que el borrador queda a la vista y se manda con un toque. */
+.borrador-caja:empty { display: none; }
+.borrador {
+  display: flex;
+  align-items: center;
+  gap: t.esp(1);
+  padding: t.esp(1) t.esp(2);
+  border: 1px solid var(--peon-morado-borde);
+  border-radius: t.radio(sm);
+  background: var(--peon-morado-suave);
+  font-size: 0.85em;
+
+  .texto { @include m.una-linea; flex: 1; min-width: 0; }
+}
+
+/* La conversación del CRM (plugin): la pieza manda en su alto; el chat solo la aloja. */
+.superficie-crm {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+
+  crm-chat-conversacion { display: block; height: 100%; min-height: 0; }
+}
+
+.lineas {
+  display: flex;
+  flex-direction: column;
+  gap: t.esp(2);
+  min-height: 0;
+  padding: t.esp(3);
+  overflow-y: auto;
+  border: 1px solid var(--iswc-border-soft);
+  border-radius: t.radio(lg);
+  background: var(--iswc-bg-soft);
+}
+
+.burbuja {
+  display: grid;
+  gap: t.esp(1);
+  max-width: min(88%, 42em);
+  min-width: 0;
+  padding: t.esp(2) t.esp(3);
+  border: 1px solid var(--iswc-border-soft);
+  border-radius: t.radio(lg);
+  background: var(--iswc-bg);
+
+  .md { font-size: 0.95em; }
+  .pie-burbuja { opacity: 0.6; font-size: 0.75em; }
+
+  &[data-autor="usuario"] {
+    align-self: flex-end;
+    background: var(--iswc-brand);
+    color: var(--iswc-on-brand, #fff);
+    border-color: transparent;
+
+    .md a { color: inherit; }
+    .md { --peon-vineta: currentColor; }
+    .md blockquote { background: rgb(255 255 255 / 14%); border-color: rgb(255 255 255 / 60%); }
+  }
+}
+
+.acciones-burbuja {
+  display: flex;
+  flex-wrap: wrap;
+  gap: t.esp(1);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: t.esp(1);
+    height: 2em;
+    padding: 0 t.esp(2);
+    border: 1px solid var(--peon-morado-borde);
+    border-radius: t.radio(sm);
+    background: var(--peon-morado-suave);
+    color: var(--peon-morado-texto);
+    font: inherit;
+    font-size: 0.8em;
+    cursor: pointer;
+
+    &:hover { background: var(--peon-morado); color: var(--peon-sobre-morado); }
+    &[disabled] { opacity: 0.5; cursor: progress; }
+  }
+}
+
+.adjuntos { display: flex; flex-wrap: wrap; gap: t.esp(1); }
+
+audio { max-width: 100%; height: 2.25em; }
+
+.adjunto,
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: t.esp(1);
+  max-width: 100%;
+  height: 2em;
+  padding: 0 t.esp(2);
+  border: 1px solid var(--iswc-border-soft);
+  border-radius: t.radio(sm);
+  background: var(--iswc-bg-soft);
+  color: var(--iswc-text);
+  font: inherit;
+  font-size: 0.8em;
+
+  span { @include m.una-linea; max-width: 16em; }
+  small { opacity: 0.6; }
+}
+
+.adjunto { cursor: pointer; }
+.adjunto.audio iswc-icon, .chip[data-voz] iswc-icon { color: var(--peon-morado-texto); }
+
+.chip button {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: t.esp(1); }
+.chips:empty, .cita-caja:empty { display: none; }
+
+.escribir { display: grid; gap: t.esp(2); min-width: 0; }
+
+/* Cita: el fragmento de la noticia (o la pantalla) que se manda a editar. */
+.cita {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: t.esp(2);
+  align-items: start;
+  padding: t.esp(2) t.esp(3);
+  border: 1px solid var(--peon-morado-borde);
+  border-inline-start: 0.25em solid var(--peon-morado);
+  border-radius: t.radio(md);
+  background: var(--peon-morado-suave);
+  font-size: 0.85em;
+
+  > iswc-icon { color: var(--peon-morado-texto); margin-top: 0.15em; }
+  small { display: block; opacity: 0.75; }
+  q {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    font-style: italic;
+  }
+  button { padding: 0; border: 0; background: none; color: inherit; cursor: pointer; font-size: 1.1em; }
+}
+
+/* Estado de la nota de voz: reloj + transcripción en vivo. */
+.estado-voz {
+  display: flex;
+  align-items: center;
+  gap: t.esp(2);
+  min-width: 0;
+  padding: t.esp(1) t.esp(3);
+  border-radius: t.radio(sm);
+  background: var(--peon-morado-suave);
+  font-size: 0.85em;
+
+  &[hidden] { display: none; }
+  .transcrito { @include m.una-linea; opacity: 0.85; }
+  .punto {
+    flex: none;
+    width: 0.6em;
+    height: 0.6em;
+    border-radius: 50%;
+    background: var(--iswc-color-danger, currentColor);
+    animation: latido 1s ease-in-out infinite;
+  }
+}
+
+@keyframes latido { 50% { opacity: 0.25; } }
+
+/* Barra de escribir como WhatsApp: clip · campo (con cámara dentro) · botón redondo (micrófono / enviar). */
+.fila-escribir {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: t.esp(2);
+  align-items: end;
+}
+
+.caja-campo {
+  position: relative;
+  min-width: 0;
+
+  /* Campo en píldora (WhatsApp) con aire a la derecha para que el texto no pase por debajo de la cámara. */
+  .campo { width: 100%; --iswc-textarea-border-radius: 1.3em; }
+  .campo::part(base) { padding-inline: 0.9em 2.6em; }
+}
+
+.en-campo {
+  position: absolute;
+  right: 0.35em;
+  bottom: 0.3em;
+  display: grid;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--iswc-text-muted, var(--iswc-text));
+  font-size: 1.05em;
+  cursor: pointer;
+
+  &:hover { color: var(--iswc-brand); background: var(--iswc-brand-soft); }
+  &:focus-visible { outline: 0.15em solid var(--iswc-color-contrast); }
+}
+
+.redondo {
+  @include m.toque;
+  display: grid;
+  place-items: center;
+  width: 2.6em;
+  height: 2.6em;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--iswc-text-muted, var(--iswc-text));
+  font-size: 1.05em;
+  cursor: pointer;
+
+  &:hover { background: var(--iswc-brand-soft); color: var(--iswc-brand); }
+  &:focus-visible { outline: 0.15em solid var(--iswc-color-contrast); }
+}
+
+/* El botón de la derecha: verde lleno (micrófono, enviar); rojo mientras graba. */
+.accion {
+  background: var(--iswc-brand);
+  color: var(--iswc-on-brand, #fff);
+  font-size: 1.15em;
+
+  &:hover { background: var(--iswc-brand); color: var(--iswc-on-brand, #fff); filter: brightness(1.08); }
+  &[data-grabando] { background: var(--iswc-color-danger, var(--peon-morado)); animation: latido 1.2s ease-in-out infinite; }
+}
+
+/* Soltar archivos sobre el chat. */
+.soltar { display: none; }
+
+.chat[data-soltar] {
+  outline: 0.15em dashed var(--iswc-brand);
+  outline-offset: 0.25em;
+  border-radius: t.radio(lg);
+
+  .soltar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: t.esp(2);
+    margin: 0;
+    padding: t.esp(2);
+    border-radius: t.radio(md);
+    background: var(--iswc-brand-soft);
+    color: var(--iswc-brand-text, var(--iswc-brand));
+    font-weight: 600;
+  }
+}
+
+/* La grabadora del kit trabaja sin verse: el control es el botón del micrófono. */
+.grabadora { display: none; }
+
+/* Recomendaciones (conversación vacía). */
+.recomendaciones { display: grid; gap: t.esp(3); margin: auto 0; }
+.nota { display: flex; gap: t.esp(2); align-items: center; margin: 0; opacity: 0.8; }
+
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13em), 1fr));
+  gap: t.esp(2);
+}
+
+.tarjeta {
+  @include m.toque;
+  display: grid;
+  gap: t.esp(1);
+  justify-items: start;
+  min-width: 0;
+  padding: t.esp(3);
+  border: 1px solid var(--iswc-border-soft);
+  border-radius: t.radio(md);
+  background: var(--iswc-bg);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  iswc-icon { font-size: 1.3em; color: var(--iswc-brand); }
+  small { opacity: 0.7; font-size: 0.8em; }
+  &:hover { border-color: var(--iswc-brand); }
+  &:focus-visible { outline: 0.15em solid var(--iswc-color-contrast); }
+}
+
+.chat[data-compacto] .tarjetas { grid-template-columns: 1fr 1fr; }
+.chat[data-compacto] .tarjeta small { display: none; }
+
+
+/* Barra superior del chat: solo íconos (rótulo en title/aria-label), título del hilo al centro. */
+.cabeza-chat { display: flex; align-items: center; gap: t.esp(1); min-width: 0; }
+.titulo-hilo { @include m.una-linea; flex: 1; font-family: t.$titulos; font-size: 0.95em; }
+.ic {
+  @include m.toque(0.92);
+  display: grid;
+  place-items: center;
+  width: 2.2em;
+  height: 2.2em;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--iswc-text-muted, var(--iswc-text));
+  cursor: pointer;
+
+  iswc-icon { font-size: 1.25em; }
+  &:hover { background: var(--peon-morado-suave); color: var(--peon-morado); }
+}
+.buscar {
+  width: 100%;
+  padding: t.esp(2) t.esp(3);
+  border: 1px solid var(--iswc-border-soft);
+  border-radius: 999px;
+  background: var(--iswc-bg);
+  color: inherit;
+  font: inherit;
+  font-size: 0.9em;
+
+  &[hidden] { display: none; }
+}
+.hilos {
+  display: grid;
+  gap: t.esp(2);
+  max-height: 16em;
+  overflow-y: auto;
+  padding: t.esp(2);
+  border: 1px solid var(--iswc-border-soft);
+  border-radius: 0.8em;
+  background: var(--iswc-bg);
+
+  &[hidden] { display: none; }
+}
+.hilos-lista { display: grid; gap: 0.2em; }
+.hilo-item {
+  @include m.toque(0.98);
+  display: grid;
+  min-width: 0;
+  padding: t.esp(2);
+  border: 0;
+  border-radius: 0.6em;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  strong { @include m.una-linea; font-size: 0.9em; }
+  small { @include m.una-linea; opacity: 0.65; font-size: 0.78em; }
+  &:hover, &[data-actual] { background: var(--peon-morado-suave); }
+}
+.anteriores {
+  @include m.toque;
+  align-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: t.esp(1);
+  min-height: 2.2em;
+  padding: 0 t.esp(3);
+  border: 1px solid var(--iswc-border-soft);
+  border-radius: 999px;
+  background: var(--iswc-bg);
+  color: var(--peon-morado);
+  font: inherit;
+  font-size: 0.82em;
+  cursor: pointer;
+
+  &[disabled] { opacity: 0.6; cursor: progress; }
+}
+
+/* Widgets de grilling (el asistente pregunta para entender). */
+.widget { display: grid; gap: t.esp(2); margin-top: t.esp(1); padding: t.esp(2) t.esp(3); border-radius: 0.7em; background: var(--peon-morado-suave); }
+.widget p { margin: 0; font-weight: 600; font-size: 0.9em; }
+.opciones-w { display: flex; flex-wrap: wrap; gap: t.esp(1); }
+.op-w, .enviar-w {
+  @include m.toque;
+  display: inline-flex;
+  align-items: center;
+  gap: t.esp(1);
+  min-height: 2.2em;
+  padding: 0 t.esp(3);
+  border: 1px solid var(--peon-morado-borde);
+  border-radius: 999px;
+  background: var(--iswc-bg);
+  color: var(--peon-morado);
+  font: inherit;
+  font-size: 0.85em;
+  cursor: pointer;
+
+  &[data-elegida] { background: var(--peon-morado); color: #fff; }
+}
+.enviar-w { background: var(--peon-morado); color: #fff; justify-self: start; }
+.fila-w { display: flex; gap: t.esp(1); }
+.texto-w { flex: 1; min-width: 0; padding: t.esp(1) t.esp(2); border: 1px solid var(--iswc-border-soft); border-radius: t.radio(sm); background: var(--iswc-bg); color: inherit; font: inherit; }
+
+/* Dónde estamos (el asistente se abrió desde una vista o una publicación). */
+.donde { display: flex; gap: t.esp(2); align-items: flex-start; padding: t.esp(2) t.esp(3); border-radius: 0.8em; background: var(--peon-morado-suave); }
+.donde > iswc-icon { flex: none; margin-top: 0.15em; color: var(--peon-morado); font-size: 1.3em; }
+.donde div { display: grid; gap: 0.1em; } .donde small { opacity: 0.8; }
+
+/* El panel de captura del puesto de la Registraduría (pegar, foto o dictado). */
+.puesto-panel {
+  display: grid;
+  gap: t.esp(2);
+  padding: t.esp(3);
+  border: 1px solid var(--iswc-border-soft);
+  border-inline-start: 0.25em solid var(--iswc-brand);
+  border-radius: t.radio(sm);
+  background: var(--iswc-bg-soft);
+
+  &[hidden] { display: none; }
+}
+
+.puesto-cabeza {
+  display: flex;
+  align-items: center;
+  gap: t.esp(2);
+
+  iswc-icon { color: var(--iswc-brand); }
+  strong { flex: 1; min-width: 0; font-size: 0.95em; }
+}
+
+.puesto-panel .acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: t.esp(2);
+  align-items: center;
+}
+
+.puesto-panel .nota { margin: 0; font-size: 0.85em; opacity: 0.8; }
+
+[data-dictar-puesto][data-oyendo]::part(base) {
+  border-color: var(--iswc-color-contrast);
+  background: var(--iswc-contrast-soft);
+}
+
+/* El diálogo de «Reportar un error». */
+.dialogo-reporte .nota { margin: 0 0 t.esp(2); opacity: 0.8; font-size: 0.85em; }
