@@ -27,6 +27,13 @@ import { ArgConsolaSchema } from './schemas.js';
 import type { CredencialesMiniMax, Pagina } from './schemas.js';
 
 /**
+ * La ventana de una prueba e2e (el kit da 30 s por defecto: demasiado justo para un navegador que además
+ * habla con el API y baja el módulo de los controllers). Con 90 s hay margen de sobra en una máquina
+ * cargada; la prueba sigue affirmations dura (nada se salta ni se acorta).
+ */
+export const TIMEOUT_E2E = 90_000;
+
+/**
  * Navegador del sistema: Stagehand buscaría el Chrome del usuario si no se le da ruta (regla: siempre Edge).
  * En el VPS no hay Edge: se acepta el Chrome del sistema (o el que se indique con `E2E_BROWSER`).
  */

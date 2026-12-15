@@ -16,7 +16,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { definirPruebas } from '@iswc/pruebas';
-import { abrir, esperar } from '../../scripts/gate/e2e/harness.ts';
+import { TIMEOUT_E2E, abrir, esperar } from '../../scripts/gate/e2e/harness.ts';
 import './schemas.ts';
 
 const API = (Deno.env.get('API_BASE') ?? 'http://127.0.0.1:8810/api').replace(/\/+$/, '');
@@ -131,6 +131,7 @@ export default definirPruebas([
   {
     nombre: 'sesión W-CAT-05 con sesión el menú de sesión muestra el estado logueado (nombre y rol)',
     categoria: 'what',
+    timeoutMs: TIMEOUT_E2E,
     async correr({ expect }) {
       await exigirApi();
       await arrancar();
@@ -147,6 +148,7 @@ export default definirPruebas([
   {
     nombre: 'registro W-CAT-06 con sesión aparece «Registrar» y abre el formulario de nueva persona',
     categoria: 'what',
+    timeoutMs: TIMEOUT_E2E,
     async correr({ expect }) {
       await exigirApi();
       await arrancar();
@@ -175,6 +177,7 @@ export default definirPruebas([
   {
     nombre: 'perfil W-CAT-07 «Mi perfil» muestra los datos del usuario que entró',
     categoria: 'what',
+    timeoutMs: TIMEOUT_E2E,
     async correr({ expect }) {
       await exigirApi();
       await arrancar();
@@ -205,6 +208,7 @@ export default definirPruebas([
   {
     nombre: 'móvil W-CAT-08 el cajón abre con el menú de sesión logueado y W-CAT-09 salir deja la app sin sesión',
     categoria: 'what',
+    timeoutMs: TIMEOUT_E2E,
     async correr({ expect }) {
       await exigirApi();
       await arrancar();

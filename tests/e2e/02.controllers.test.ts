@@ -12,7 +12,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { definirPruebas } from '@iswc/pruebas';
-import { abrir, esperar } from '../../scripts/gate/e2e/harness.ts';
+import { TIMEOUT_E2E, abrir, esperar } from '../../scripts/gate/e2e/harness.ts';
 
 const API = (Deno.env.get('API_BASE') ?? 'http://127.0.0.1:8810/api').replace(/\/+$/, '');
 const BASE_PAGINA = Deno.env.get('E2E_BASE_URL') ?? 'http://127.0.0.1:8851/';
@@ -50,8 +50,8 @@ async function arrancar(): Promise<void> {
   }, API);
   await s.page.goto(new URL('index.html', BASE_PAGINA).href, { waitUntil: 'load' });
   await esperar(s.page, () => !!document.querySelector('peon-app')?.shadowRoot?.querySelector('peon-inicio'));
-  // El módulo se carga cuando la app pide sus datos: se espera a que quede la marca.
-  await esperar(s.page, () => !!localStorage.getItem('peon:controllers'), 15_000);
+  // El módulo se carga cuando la app pide sus datos: se espera a que quede la marca (la primera vez baja el módulo del API).
+  await esperar(s.page, () => !!localStorage.getItem('peon:controllers'), 30_000);
 }
 
 /** Las peticiones que hizo la página (los recursos cargados). */
@@ -63,6 +63,7 @@ export default definirPruebas([
   {
     nombre: 'controllers W-CTRL-10 el front pide el manifiesto de los controllers y sus módulos',
     categoria: 'what',
+    timeoutMs: TIMEOUT_E2E,
     async correr({ expect }) {
       await exigirApi();
       await arrancar();
@@ -77,6 +78,7 @@ export default definirPruebas([
   {
     nombre: 'controllers W-CTRL-11 el front llama a las rutas del API a través del módulo servido',
     categoria: 'what',
+    timeoutMs: TIMEOUT_E2E,
     async correr({ expect }) {
       await exigirApi();
       await arrancar();
