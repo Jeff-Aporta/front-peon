@@ -987,16 +987,6 @@
       "npm:jsdom@29.1.1",
       "npm:sass@^1.105.0",
       "npm:zod@4.4.3"
-    ],
-    "links": {
-      "jsr:@jeff-aporta/der@0.0.0": {
-        "dependencies": [
-          "jsr:@std/assert@1",
-          "npm:@electric-sql/pglite@0.3.16",
-          "npm:kysely@0.28.17",
-          "npm:zod@4.6.7"
-        ]
-      }
-    }
+    ]
   }
 }
