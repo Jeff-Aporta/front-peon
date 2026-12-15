@@ -10,7 +10,8 @@
 //   5. test:e2e    - tests/e2e en navegador (Stagehand); cooldown por prueba.
 //
 // Por defecto corre TODO y sale con el peor exit (todos los rojos de una vez); `--halt` corta en el
-// primer rojo. `TEST_COOLDOWN=0` o `--sin-cooldown` corren todo (diagnostico; el sync nunca los usa).
+// primer rojo. `--sin-cooldown` (o `TEST_COOLDOWN=0`) es SOLO de diagnostico: repite lo ya verde para
+// destapar los falsos verdes. Está PROHIBIDO en el gate (y en el sync): el gate nunca lo usa.
 import process from 'node:process';
 import { crearGate } from './gate-cooldown.mjs';
 

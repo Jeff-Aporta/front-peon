@@ -9,7 +9,9 @@
  *   W-CAT-09  salir deja la app sin sesión (sin token) y vuelve al Inicio
  *
  * Todo se hace por la UI (caja negra): se entra por el desplegable «Entrar» del kit y se sale por su «Cerrar
- * sesión». El API es el real: si no está a mano la prueba se SALTA con su motivo (no es un fallo del front).
+ * sesión». El API es el real: lo levanta el runner (`scripts/gate/e2e/run.ts`) con datos temporales y la
+ * clave de PRUEBA; si no está a mano, la prueba FALLA (una puerta que no se puede probar es un fallo,
+ * no un verde: aquí no se salta nada).
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,22 +21,25 @@ import './schemas.ts';
 
 const API = (Deno.env.get('API_BASE') ?? 'http://127.0.0.1:8810/api').replace(/\/+$/, '');
 const BASE_PAGINA = Deno.env.get('E2E_BASE_URL') ?? 'http://127.0.0.1:8851/';
-/** El administrador que siembra la API real (`api-peon/src/seed.ts`) y su clave de pruebas. */
+/** El administrador de PRUEBAS que siembra la API real (`api-peon/src/seed.ts`) y su clave de pruebas. */
 const CEDULA = Deno.env.get('E2E_CEDULA') ?? '1094955981';
 const CLAVE = Deno.env.get('E2E_CLAVE') ?? 'e2e-clave-1234';
 const NOMBRE = Deno.env.get('E2E_NOMBRE') ?? 'Jeffrey Alexander Agudelo Espitia';
 
 let s: Awaited<ReturnType<typeof abrir>>;
 
-/** ¿El API real está a mano? */
-async function apiAmano(): Promise<boolean> {
+/** El API real tiene que estar a mano: si no, la prueba FALLA (una puerta que no se puede probar no es verde). */
+async function exigirApi(): Promise<void> {
+  let detalle = '';
   try {
-    const r = await fetch(`${API}/info`, { signal: AbortSignal.timeout(2000) });
+    const r = await fetch(`${API}/info`, { signal: AbortSignal.timeout(3000) });
     await r.body?.cancel();
-    return r.ok;
-  } catch {
-    return false;
+    if (r.ok) return;
+    detalle = `respondió ${r.status}`;
+  } catch (e) {
+    detalle = e instanceof Error ? e.message : String(e);
   }
+  throw new Error(`el API real no está a mano (${API}: ${detalle}): el runner tiene que levantarlo (deno task test:e2e)`);
 }
 
 /**
@@ -126,11 +131,8 @@ export default definirPruebas([
   {
     nombre: 'sesión W-CAT-05 con sesión el menú de sesión muestra el estado logueado (nombre y rol)',
     categoria: 'what',
-    async correr({ expect, saltar }) {
-      if (!(await apiAmano())) {
-        saltar(`el API real no está a mano (${API}): no se puede probar la sesión`);
-        return;
-      }
+    async correr({ expect }) {
+      await exigirApi();
       await arrancar();
       await instalarProfundo();
       await entrar();
@@ -145,11 +147,8 @@ export default definirPruebas([
   {
     nombre: 'registro W-CAT-06 con sesión aparece «Registrar» y abre el formulario de nueva persona',
     categoria: 'what',
-    async correr({ expect, saltar }) {
-      if (!(await apiAmano())) {
-        saltar(`el API real no está a mano (${API}): no se puede probar la sesión`);
-        return;
-      }
+    async correr({ expect }) {
+      await exigirApi();
       await arrancar();
       await instalarProfundo();
       await entrar();
@@ -176,11 +175,8 @@ export default definirPruebas([
   {
     nombre: 'perfil W-CAT-07 «Mi perfil» muestra los datos del usuario que entró',
     categoria: 'what',
-    async correr({ expect, saltar }) {
-      if (!(await apiAmano())) {
-        saltar(`el API real no está a mano (${API}): no se puede probar la sesión`);
-        return;
-      }
+    async correr({ expect }) {
+      await exigirApi();
       await arrancar();
       await instalarProfundo();
       await entrar();
@@ -209,11 +205,8 @@ export default definirPruebas([
   {
     nombre: 'móvil W-CAT-08 el cajón abre con el menú de sesión logueado y W-CAT-09 salir deja la app sin sesión',
     categoria: 'what',
-    async correr({ expect, saltar }) {
-      if (!(await apiAmano())) {
-        saltar(`el API real no está a mano (${API}): no se puede probar la sesión`);
-        return;
-      }
+    async correr({ expect }) {
+      await exigirApi();
       await arrancar();
       await instalarProfundo();
       await entrar();

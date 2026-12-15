@@ -16,14 +16,22 @@ deno task serve        # http://127.0.0.1:4200/
 ## Pruebas (e2e con la API real)
 
 ```bash
-deno task test:all                                        # el gate completo (build → check → pin → salud → e2e)
-PEON_API_DIR=../api-peon deno task test:e2e                # los e2e contra la API REAL (datos temporales)
+deno task test:all                                        # el gate completo (build → check → formato → pin → salud → e2e)
+deno task test:e2e                                        # los e2e contra la API REAL (datos temporales)
 ```
 
-`PEON_API_DIR` levanta la API de verdad (`api-peon/main.ts`) en un puerto de pruebas con datos temporales y una
-clave de administrador fija; las pruebas de sesión (entrar, menú logueado, registrar, perfil, cajón y salir)
-entran y salen por la UI. Sin esa variable, esas pruebas se saltan con su motivo. La app se ancla a la API
-forzada (`localStorage['peon:api']`), que manda sobre el túnel publicado.
+El runner levanta la API de verdad (`api-peon/main.ts`) en un puerto de pruebas, con datos temporales y
+credenciales **de prueba** (las siembra él mismo: `ADMIN_CLAVE=e2e-clave-1234` y el administrador raíz que
+crea `api-peon/src/seed.ts`, cédula `1094955981`; ningún secreto real). Las pruebas de sesión (entrar,
+menú logueado, registrar, perfil, cajón y salir) entran y salen por la UI contra esa API.
+
+No hay que decir dónde está la API: el runner la busca (la hermana `../api-peon`; en un worktree, la del
+checkout principal). `PEON_API_DIR=<ruta>` solo si se quiere otra copia.
+
+**Ninguna prueba se salta**: si la API no está a mano, la puerta queda en **rojo** (una puerta que no se
+puede probar es un fallo, no un verde). Los runners cuentan las saltadas y salen en rojo si hubo alguna.
+
+La app se ancla a la API forzada (`localStorage['peon:api']`), que manda sobre el túnel publicado.
 
 ## Puestos de votación (captura asistida)
 

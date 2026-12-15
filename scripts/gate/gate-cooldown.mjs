@@ -12,8 +12,9 @@
 //     dejaria un artefacto viejo, que es justo lo que se copia al entregable.
 //
 // La huella vigente de cada paso verde vive en `.tmp/gate-huellas.json`; el
-// tiempo, en el JSON comun del cooldown (`TEST_COOLDOWN_DB`). `TEST_COOLDOWN=0`
-// o `--sin-cooldown` corren todo (solo diagnostico; el sync no los usa).
+// tiempo, en el JSON comun del cooldown (`TEST_COOLDOWN_DB`). `--sin-cooldown` (o
+// `TEST_COOLDOWN=0`) es SOLO de diagnostico: repite lo ya verde para destapar los falsos verdes. Está
+// PROHIBIDO en el gate (y en el sync): el gate y el sync nunca lo usan.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";

@@ -95,7 +95,10 @@ deno task sync:entregable    # solo si existe el par _entregable: gate en verde 
 8. Specs WHAT primero; pruebas de caja negra en `tests/` con el formato común del kit.
 9. Íconos: `<iswc-icon icon="set:nombre">` con el id literal; viven en `src/assets/` (no se piden a mano a la
    API). Un id armado en ejecución va en `extra` de `src/assets/dl.js`. Detalle: `10-iconos.md` del estándar.
-10. Hecho = `deno task test:all` en verde.
+10. Hecho = `deno task test:all` en verde, con **0 pruebas saltadas**. La e2e corre contra la API de pruebas
+    que levanta el propio runner (`scripts/gate/api-real.ts`: la busca, la levanta con datos temporales y
+    credenciales de PRUEBA y la exporta como `API_BASE`); si la API no está a mano, la puerta queda en ROJO
+    (una puerta que no se puede probar es un fallo, no un verde). Detalle: [`agents/specs/foundation/70-pruebas-gate-y-sync.md`](agents/specs/foundation/70-pruebas-gate-y-sync.md).
 11. SIN vendor de DER: los controllers de cliente los carga el API (`GET {api}/public-controllers`, el manifiesto y el módulo ES por su URL con hash). El front no los define ni los copia: sin `vendor/der/`, sin cliente propio y sin importar `@Jeff-Aporta/DER`; el token de sesión lo pone el front. El detector de vendor está en el gate (`deno task detectar:vendor`): detalle en [`agents/specs/foundation/80-public-controllers.md`](agents/specs/foundation/80-public-controllers.md).
 12. FORMATO del autor (11-dic-2026): una sentencia por línea; un type por línea (el tipo no se reparte en varias líneas) y `type` en vez de `interface`. Lo comprueba el detector del repo (`agents/herramientas/check-formato.mjs`): `deno task formato` sale con 1 si hay violaciones, y la prueba `tests/gobernanza/formato-codigo.test.ts` lo hace fallar solo (está en el gate).
 

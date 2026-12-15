@@ -5,7 +5,8 @@
  *   W-CTRL-10  el front pide el manifiesto de los controllers y sus módulos (por su URL con hash)
  *   W-CTRL-11  el front llama a las rutas del API a través del módulo servido (sin su propio cliente)
  *
- * Sin API a mano (no hay servidor en la máquina) la prueba se SALTA con su motivo: no es un fallo del front.
+ * El API real lo levanta el runner (`scripts/gate/e2e/run.ts`): si no está a mano, la prueba FALLA
+ * (una puerta que no se puede probar es un fallo, no un verde: aquí no se salta nada).
  * Las capturas (PNG) de los estados quedan en `tests/e2e/.artifacts/`.
  */
 import { mkdirSync } from 'node:fs';
@@ -13,19 +14,23 @@ import { join } from 'node:path';
 import { definirPruebas } from '@iswc/pruebas';
 import { abrir, esperar } from '../../scripts/gate/e2e/harness.ts';
 
-const API = (Deno.env.get('API_BASE') ?? 'http://127.0.0.1:8098/api').replace(/\/+$/, '');
+const API = (Deno.env.get('API_BASE') ?? 'http://127.0.0.1:8810/api').replace(/\/+$/, '');
 const BASE_PAGINA = Deno.env.get('E2E_BASE_URL') ?? 'http://127.0.0.1:8851/';
 
 let s: Awaited<ReturnType<typeof abrir>>;
 
-/** ¿El API está a mano y sirve el manifiesto de los controllers? */
-async function apiAmano(): Promise<boolean> {
+/** El API real tiene que estar a mano: si no, la prueba FALLA (una puerta que no se puede probar no es verde). */
+async function exigirApi(): Promise<void> {
+  let detalle = '';
   try {
-    const r = await fetch(`${API}/public-controllers`);
-    return r.ok;
-  } catch {
-    return false;
+    const r = await fetch(`${API}/public-controllers`, { signal: AbortSignal.timeout(3000) });
+    await r.body?.cancel();
+    if (r.ok) return;
+    detalle = `respondió ${r.status}`;
+  } catch (e) {
+    detalle = e instanceof Error ? e.message : String(e);
   }
+  throw new Error(`el API real no está a mano (${API}: ${detalle}): el runner tiene que levantarlo (deno task test:e2e)`);
 }
 
 /** La captura de un estado (para revisarla sin abrir el navegador). */
@@ -58,11 +63,8 @@ export default definirPruebas([
   {
     nombre: 'controllers W-CTRL-10 el front pide el manifiesto de los controllers y sus módulos',
     categoria: 'what',
-    async correr({ expect, saltar }) {
-      if (!(await apiAmano())) {
-        saltar(`el API no está a mano (${API}): no se puede comprobar el consumo de los módulos`);
-        return;
-      }
+    async correr({ expect }) {
+      await exigirApi();
       await arrancar();
       const cargados = await recursos();
       await captura('01-inicio-publico');
@@ -75,11 +77,8 @@ export default definirPruebas([
   {
     nombre: 'controllers W-CTRL-11 el front llama a las rutas del API a través del módulo servido',
     categoria: 'what',
-    async correr({ expect, saltar }) {
-      if (!(await apiAmano())) {
-        saltar(`el API no está a mano (${API}): no se puede comprobar el consumo de los módulos`);
-        return;
-      }
+    async correr({ expect }) {
+      await exigirApi();
       await arrancar();
       const cargados = await recursos();
       const rutas = cargados.filter((u) => u.includes('/noticias'));
