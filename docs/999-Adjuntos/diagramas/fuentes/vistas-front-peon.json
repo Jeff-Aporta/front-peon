@@ -1,0 +1,104 @@
+{
+ "slug": "vistas-front-peon",
+ "module": "front-peon",
+ "tag": "iswd-flowchart",
+ "script": "js/components/iswd/vistas/iswd-flowchart.min.mjs",
+ "attrs": {
+  "diagram-style": "paradigm"
+ },
+ "payload": {
+  "flowchart": {
+   "title": "front-peon · mapa de vistas",
+   "direction": "LR",
+   "nodes": [
+    {
+     "id": "inicio",
+     "label": "Inicio",
+     "shape": "stadium"
+    },
+    {
+     "id": "ajustes",
+     "label": "Ajustes"
+    },
+    {
+     "id": "chat",
+     "label": "Chat"
+    },
+    {
+     "id": "demo",
+     "label": "Demo"
+    },
+    {
+     "id": "inicio",
+     "label": "Inicio"
+    },
+    {
+     "id": "lider",
+     "label": "Lider"
+    },
+    {
+     "id": "listado",
+     "label": "Listado"
+    },
+    {
+     "id": "miembros",
+     "label": "Miembros"
+    },
+    {
+     "id": "noticias",
+     "label": "Noticias"
+    },
+    {
+     "id": "perfiles",
+     "label": "Perfiles"
+    },
+    {
+     "id": "registro",
+     "label": "Registro"
+    }
+   ],
+   "edges": [
+    {
+     "from": "inicio",
+     "to": "ajustes"
+    },
+    {
+     "from": "inicio",
+     "to": "chat"
+    },
+    {
+     "from": "inicio",
+     "to": "demo"
+    },
+    {
+     "from": "inicio",
+     "to": "inicio"
+    },
+    {
+     "from": "inicio",
+     "to": "lider"
+    },
+    {
+     "from": "inicio",
+     "to": "listado"
+    },
+    {
+     "from": "inicio",
+     "to": "miembros"
+    },
+    {
+     "from": "inicio",
+     "to": "noticias"
+    },
+    {
+     "from": "inicio",
+     "to": "perfiles"
+    },
+    {
+     "from": "inicio",
+     "to": "registro"
+    }
+   ]
+  }
+ }
+}

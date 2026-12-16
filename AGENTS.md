@@ -53,6 +53,8 @@ todas las apps iswc.
 
 ## Documentación
 
+- [010-Mapa-de-vistas](docs/020-Vistas/010-Mapa-de-vistas.md) — Las pantallas del front en un diagrama (SVG y PNG).
+
 - [README](README.md) — App de web components (vanilla, sin framework) sobre el kit
 
 <!-- FIN ÍNDICE GENERADO POR migrar-agents.mjs -->
@@ -73,7 +75,8 @@ deno task build              # icons + src/ + view/ → dist/cdn/ (SCSS, ?v=<has
 deno task dev                # build en vigilancia
 deno task serve              # http://127.0.0.1:4200/
 deno task check              # typecheck
-deno task test:all           # build → check → pin → test:health → test:e2e (cooldown x600)
+deno task test:all           # build → check → formato → pin → test:health → test:e2e (cooldown x600)
+deno task formato             # las tres reglas de formato del autor (una sentencia por línea, un type por línea, type sin interface)
 deno task pin                # inventario de pines (un SHA, sin refs mutables)
 deno task pin --nuevo=<sha40|ultimo> && deno task kit:skill   # subir el kit (pin + copia de su skill)
 deno task controllers:tipos          # baja los tipos que sirve el API (src/types/) y los declara en deno.json
@@ -96,6 +99,7 @@ deno task sync:entregable    # solo si existe el par _entregable: gate en verde 
    API). Un id armado en ejecución va en `extra` de `src/assets/dl.js`. Detalle: `10-iconos.md` del estándar.
 10. Hecho = `deno task test:all` en verde.
 11. SIN vendor de DER: los controllers de cliente los carga el API (`GET {api}/public-controllers`, el manifiesto y el módulo ES por su URL con hash). El front no los define ni los copia: sin `vendor/der/`, sin cliente propio y sin importar `@Jeff-Aporta/DER`; el token de sesión lo pone el front. El detector de vendor está en el gate (`deno task detectar:vendor`): detalle en [`agents/specs/foundation/80-public-controllers.md`](agents/specs/foundation/80-public-controllers.md).
+12. FORMATO del autor (11-dic-2026): una sentencia por línea; un type por línea (el tipo no se reparte en varias líneas) y `type` en vez de `interface`. Lo comprueba el detector del repo (`agents/herramientas/check-formato.mjs`): `deno task formato` sale con 1 si hay violaciones, y la prueba `tests/gobernanza/formato-codigo.test.ts` lo hace fallar solo (está en el gate).
 
 ## Layout
 
@@ -121,5 +125,6 @@ front-peon/
 ├── scripts/{build,gate,skills}/
 ├── tests/<area>/*.test.ts      ← pruebas (formato común del kit)
 ├── agents/specs/               ← FOUNDATION, W2H, especificar-what, foundation/, iswc/
+├── agents/herramientas/        ← el detector de formato del autor (check-formato.mjs, codemod-formato.mjs)
 └── dist/cdn/                   ← artefactos del build (se versionan: es lo que se sirve)
 ```
