@@ -12,8 +12,11 @@
  *
  * Lo que sale: `docs/999-Adjuntos/diagramas/fuentes/vistas-front-peon.json` (la fuente),
  * `vistas-front-peon.svg` y `vistas-front-peon.png` (los adjuntos que enlaza la hoja).
+ *
+ * El import va por el alias `@Jeff-Aporta/DER-diagramas/` (no por `@Jeff-Aporta/DER/`): el detector de
+ * vendor del front prohibe importar DER directamente, y el front no usa el contrato (eso lo sirve el API).
  */
-import { escribirFuentes, fuenteDe, renderizar } from "@Jeff-Aporta/DER/tools/diagramas.ts";
+import { escribirFuentes, fuenteDe, renderizar } from "@Jeff-Aporta/DER-diagramas/tools/diagramas.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 
 /** La carpeta de los adjuntos (las fuentes y los pintados). */

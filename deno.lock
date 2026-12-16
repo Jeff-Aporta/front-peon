@@ -17,8 +17,11 @@
     "npm:@browserbasehq/stagehand@4.1.0": "4.1.0",
     "npm:@types/node@^22.20.5": "22.20.5",
     "npm:esbuild@0.28.1": "0.28.1",
+    "npm:esbuild@~0.28.1": "0.28.1",
     "npm:jsdom@29.1.1": "29.1.1",
+    "npm:jsdom@^29.1.1": "29.1.1",
     "npm:sass@^1.105.0": "1.109.0",
+    "npm:sass@^1.107.1": "1.109.0",
     "npm:zod@4.4.3": "4.4.3",
     "npm:zod@^4.4.3": "4.4.3"
   },
@@ -822,6 +825,22 @@
     "https://cdn.jsdelivr.net/gh/Jeff-Aporta/DER@5f73804f37ff92a8b3610df8c8326c7d78dc864d/src/03-plugins/websocket/client.ts": "5f338f51e8074565ee98b71ef5f53b62ce7fbaed158cd5fc6242cc99aef48a14",
     "https://cdn.jsdelivr.net/gh/Jeff-Aporta/DER@5f73804f37ff92a8b3610df8c8326c7d78dc864d/src/03-plugins/websocket/protocolo.ts": "d8668c5ed07a4a981dc700b69593b0cb5f08f9ea3a26ef7b05e0c7ca1d7bb9ce",
     "https://cdn.jsdelivr.net/gh/Jeff-Aporta/DER@5f73804f37ff92a8b3610df8c8326c7d78dc864d/src/03-plugins/websocket/schemas.ts": "c021c5d168e40a87e441b01c9f73cf63e34bedae4d1b1e84d242054384d43acd",
+    "https://cdn.jsdelivr.net/gh/Jeff-Aporta/DER@f51e947e5f99c670cf7df6232b82a1cc1644d0ba/src/00-common/banderas.ts": "d1e1cb7f21e8fbe4a530b3b7fb98884e56aecb2fea08c9fd1040bd6a963133b2",
+    "https://cdn.jsdelivr.net/gh/Jeff-Aporta/DER@f51e947e5f99c670cf7df6232b82a1cc1644d0ba/src/00-common/base.ts": "6b1342a5edef7ae3f9d299bf39511c3a1fef8e7c6ab0efd9dba8cb2fdc55ea8b",
+    "https://cdn.jsdelivr.net/gh/Jeff-Aporta/DER@f51e947e5f99c670cf7df6232b82a1cc1644d0ba/src/00-common/saneo.ts": "8340f1abcb227dac598a45f1bcf6cde23ac69fed940dad642bdc693228a411f6",
+    "https://cdn.jsdelivr.net/gh/Jeff-Aporta/DER@f51e947e5f99c670cf7df6232b82a1cc1644d0ba/src/00-common/schemas.ts": "9f6a67eb6628a947142113b7bbb82b9bd3401e008d9efa709741ad5701c83ced",
+    "https://cdn.jsdelivr.net/gh/Jeff-Aporta/DER@f51e947e5f99c670cf7df6232b82a1cc1644d0ba/src/00-common/secuencias.ts": "92ac8045dbea66b46cb63d9d7815ebdb398dbb5ca787aaf1328901a4172566a0",
+    "https://cdn.jsdelivr.net/gh/Jeff-Aporta/DER@f51e947e5f99c670cf7df6232b82a1cc1644d0ba/src/00-common/sse.ts": "0a57b4793b5358f4146f7c30871c8e0675f3c8db5fe7171c7b5c0543db4e4ff8",
+    "https://cdn.jsdelivr.net/gh/Jeff-Aporta/DER@f51e947e5f99c670cf7df6232b82a1cc1644d0ba/src/01-objects/entity.ts": "ccc711907dddb95e6a10ce189398c8880230e9c950b3120dbc09950b6d00aa31",
+    "https://cdn.jsdelivr.net/gh/Jeff-Aporta/DER@f51e947e5f99c670cf7df6232b82a1cc1644d0ba/src/01-objects/meta.ts": "af7c4c45a9e2ccb4f3c77ad6c9eb3df891610f79a846af6b07641adb5d4d3f59",
+    "https://cdn.jsdelivr.net/gh/Jeff-Aporta/DER@f51e947e5f99c670cf7df6232b82a1cc1644d0ba/src/01-objects/pojo.ts": "8da27531db86839afff673d2556cbd2a00fe994a0a2008c3338874ebf63e9879",
+    "https://cdn.jsdelivr.net/gh/Jeff-Aporta/DER@f51e947e5f99c670cf7df6232b82a1cc1644d0ba/src/01-objects/query.ts": "4199e5f8821db1275390dc7e0433dad00fc812f20eb011e37e94c6420819a14c",
+    "https://cdn.jsdelivr.net/gh/Jeff-Aporta/DER@f51e947e5f99c670cf7df6232b82a1cc1644d0ba/src/01-objects/registry.ts": "cd6c936aa5ceb0bccf689a191efc705d2979c9a56dd7a2dacac3610d5c817ad2",
+    "https://cdn.jsdelivr.net/gh/Jeff-Aporta/DER@f51e947e5f99c670cf7df6232b82a1cc1644d0ba/src/01-objects/zod.ts": "d0eab0e3e11eabd8fb82e056f58573bd7805f0a56c0f855f5e6dd92d37e15749",
+    "https://cdn.jsdelivr.net/gh/Jeff-Aporta/DER@f51e947e5f99c670cf7df6232b82a1cc1644d0ba/src/02-controllers/client/controller.ts": "e5543add1d0e91440cc83a5cfdcffb9e1b647d98538b9b92a65f51a3d855272f",
+    "https://cdn.jsdelivr.net/gh/Jeff-Aporta/DER@f51e947e5f99c670cf7df6232b82a1cc1644d0ba/src/02-controllers/controller.ts": "e5aae182487134e72ce8cf7b9234cb28d1d55270547f03079ba1ad1d81fe9ce3",
+    "https://cdn.jsdelivr.net/gh/Jeff-Aporta/DER@f51e947e5f99c670cf7df6232b82a1cc1644d0ba/tools/diagramas.ts": "2e91d33a8623432a027ad3e6827964007c297d92e91db2c428e79a94a472ee1b",
+    "https://cdn.jsdelivr.net/gh/Jeff-Aporta/DER@f51e947e5f99c670cf7df6232b82a1cc1644d0ba/tools/schemas.ts": "86818ab29c9f059009ca8074b0916f92e409aa568498603912ea91a611e76caa",
     "https://cdn.jsdelivr.net/gh/Jeff-Aporta/deno-utils@6d23b28c6b0793446ad641e262a9498e27037fce/ficheros/atomico.mjs": "d0a22ef288dea3a45032b4f2ecd1e33510eecec9d7a571139122b478fd24ab58",
     "https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@09c03466c68fe6b57255eee086aca5759cfc73ac/dist/cdn/_chunks/chunk-2GHB5Y6L.mjs": "b585e2c3fa57e53af179783f22c59b465379747edd301c2fdf6583193872c556",
     "https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@09c03466c68fe6b57255eee086aca5759cfc73ac/dist/cdn/_chunks/chunk-2UCN2NRS.mjs": "3c038dba3710582371253fe89cb8581e3e4ad90e818662710ba64b005d97ee78",
@@ -987,6 +1006,14 @@
       "npm:jsdom@29.1.1",
       "npm:sass@^1.105.0",
       "npm:zod@4.4.3"
-    ]
+    ],
+    "packageJson": {
+      "dependencies": [
+        "npm:esbuild@~0.28.1",
+        "npm:jsdom@^29.1.1",
+        "npm:sass@^1.107.1",
+        "npm:zod@^4.4.3"
+      ]
+    }
   }
 }
