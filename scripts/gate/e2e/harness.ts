@@ -83,7 +83,14 @@ export async function abrir(ruta = 'index.html', opciones: OpcionesAbrir = {}) {
   });
   await page.goto(new URL(ruta, base).href, { waitUntil: 'load' });
   // La app marca `data-app-ready` al terminar el arranque (o a los 6 s por su watchdog).
-  await esperar(page, () => document.documentElement.hasAttribute('data-app-ready'), 15_000);
+  try {
+    await esperar(page, () => document.documentElement.hasAttribute('data-app-ready'), 15_000);
+  } catch (e) {
+    // Sin este detalle el rojo dice solo «no se cumplió … data-app-ready»: con los errores de consola se
+    // ve si la app no arrancó porque falta un chunk (un build a medias) o por otra cosa.
+    const consola = errores.length ? ` · errores de consola: ${errores.slice(0, 3).join(' | ')}` : '';
+    throw new Error(`${e instanceof Error ? e.message : String(e)}${consola}`);
+  }
   if (opciones.viewport) await redimensionar(page, opciones.viewport);
   if (opciones.api) await apuntarApi(page, opciones.api, ruta, base);
   return {

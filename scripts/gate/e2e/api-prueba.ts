@@ -87,14 +87,44 @@ function gitCommon(root: string): string | null {
 }
 
 /**
+ * El puerto de la API de prueba: el de la app (8198) si está libre; si no, uno libre de la convención
+ * del kit (8800-8849 = APIs).
+ *
+ * El puerto era fijo: dos réplicas del mismo repo a la vez (el orquestador y un agente) lo compartían y
+ * la segunda acababa hablando con la API de la OTRA (misma base temporal, datos mezclados). Con un
+ * puerto libre cada réplica va con la suya.
+ */
+async function puertoLibre(preferido: number): Promise<number> {
+  if (await libre(preferido)) return preferido;
+  for (let p = 8800; p <= 8849; p++) {
+    if (await libre(p)) return p;
+  }
+  const l = Deno.listen({ hostname: '127.0.0.1', port: 0 });
+  const addr = l.addr as Deno.NetAddr;
+  l.close();
+  return addr.port;
+}
+
+/** ¿Está libre el puerto? (se abre y se cierra: si otro proceso lo tiene, salta error). */
+async function libre(puerto: number): Promise<boolean> {
+  try {
+    const l = Deno.listen({ hostname: '127.0.0.1', port: puerto });
+    l.close();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Levanta la API de prueba y espera a que conteste.
  * @param opciones.raiz raíz de la app (por defecto, el directorio de trabajo).
- * @param opciones.puerto puerto de la API (por defecto, 8198).
+ * @param opciones.puerto puerto de la API (por defecto, 8198 si está libre; si no, uno libre).
  */
 export async function arrancarApiPrueba(opciones: { raiz?: string; puerto?: number } = {}): Promise<ApiPrueba> {
   const raiz = opciones.raiz ?? Deno.cwd();
   const folder = apiFolder(raiz);
-  const puerto = opciones.puerto ?? PUERTO_PRUEBA;
+  const puerto = opciones.puerto ?? await puertoLibre(PUERTO_PRUEBA);
   const datos = await Deno.makeTempDir({ prefix: 'peon-e2e-' });
 
   const proceso = new Deno.Command(Deno.execPath(), {
