@@ -11,10 +11,10 @@
  * El proceso se apaga al final (`apagar()`) y la carpeta temporal se borra.
  *
  * El directorio de trabajo del proceso es `api-peon/`: Deno toma la configuración (el mapa de
- * imports) del directorio desde el que se ejecuta, y el comando es `deno run -A ../api-peon/main.ts`
- * (desde ahí, esa ruta es el propio `main.ts`).
+ * imports) del directorio desde el que se ejecuta, y el comando es `deno run -A <api-peon>/main.ts`
+ * (con la ruta ABSOLUTA: la carpeta se busca también en un worktree, donde el hermano no está).
  */
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import process from 'node:process';
 import { z } from '../../../src/js/base/zod.js';
 
@@ -31,14 +31,60 @@ export const PUERTO_PRUEBA = 8198;
 /** Clave del administrador raíz de la API de prueba (solo vale dentro de la base temporal). */
 export const CLAVE_ADMIN_PRUEBA = 'prueba-e2e';
 
-export type ApiPrueba = {
-  /** Base que usa el front en las pruebas: `http://localhost:8198/api`. */
-  base: string;
-  /** Carpeta temporal con la base de datos de la prueba. */
-  datos: string;
-  /** Apaga la API y borra la carpeta temporal. */
-  apagar: () => Promise<void>;
-};
+export type ApiPrueba = { /** Base que usa el front en las pruebas: `http://localhost:8198/api`. */ base: string; /** Carpeta temporal con la base de datos de la prueba. */ datos: string; /** Apaga la API y borra la carpeta temporal. */ apagar: () => Promise<void>; };
+
+/**
+ * La carpeta de la API de prueba: el hermano del repo (`../api-peon`).
+ *
+ * En un WORKTREE (el sistema de agentes trabaja en `…/worktrees/<encargo>`) ese hermano no está: la API
+ * vive junto al CLON PRINCIPAL, que es donde está el `.git` común (`git rev-parse --git-common-dir`).
+ * Sin esto, el gate en un worktree moría siempre con «No such cwd …/worktrees/api-peon» y el encargo se
+ * quedaba en rojo para siempre.
+ */
+export function apiFolder(root: string): string {
+  const requested = Deno.env.get('PEON_API_DIR');
+  if (requested) return requested;
+  const sibling = resolve(root, '..', 'api-peon');
+  if (exists(mainTs(sibling))) return sibling;
+  const common = gitCommon(root);
+  if (common) {
+    const beside = resolve(dirname(common), '..', 'api-peon');
+    if (exists(mainTs(beside))) return beside;
+  }
+  return sibling;
+}
+
+/** La ruta del `main.ts` de la API (o `null` si ahí no está). */
+function mainTs(folder: string): string {
+  return resolve(folder, 'main.ts');
+}
+
+/** ¿Existe el fichero? */
+function exists(path: string): boolean {
+  try {
+    return Deno.statSync(path).isFile;
+  } catch {
+    return false;
+  }
+}
+
+/** El `.git` COMÚN del repo (en un worktree, el del clon principal); `null` si no es un repo. */
+function gitCommon(root: string): string | null {
+  try {
+    const p = new Deno.Command('git', {
+      args: ['rev-parse', '--git-common-dir'],
+      cwd: root,
+      stdout: 'piped',
+      stderr: 'null',
+    }).outputSync();
+    if (!p.success) return null;
+    const raw = new TextDecoder().decode(p.stdout).trim();
+    if (!raw) return null;
+    return raw.startsWith('/') ? raw : resolve(root, raw);
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Levanta la API de prueba y espera a que conteste.
@@ -47,13 +93,13 @@ export type ApiPrueba = {
  */
 export async function arrancarApiPrueba(opciones: { raiz?: string; puerto?: number } = {}): Promise<ApiPrueba> {
   const raiz = opciones.raiz ?? Deno.cwd();
-  const carpetaApi = resolve(raiz, '..', 'api-peon');
+  const folder = apiFolder(raiz);
   const puerto = opciones.puerto ?? PUERTO_PRUEBA;
   const datos = await Deno.makeTempDir({ prefix: 'peon-e2e-' });
 
   const proceso = new Deno.Command(Deno.execPath(), {
-    args: ['run', '-A', '../api-peon/main.ts'],
-    cwd: carpetaApi,
+    args: ['run', '-A', resolve(folder, 'main.ts')],
+    cwd: folder,
     env: {
       ...Deno.env.toObject(),
       DATA_DIR: datos,
@@ -75,9 +121,9 @@ export async function arrancarApiPrueba(opciones: { raiz?: string; puerto?: numb
       for (;;) {
         const { done, value } = await lector.read();
         if (done) break;
-        const linea = dec.decode(value).trim();
-        if (!linea) continue;
-        errores.push(linea);
+        const line = dec.decode(value).trim();
+        if (!line) continue;
+        errores.push(line);
         if (errores.length > 20) errores.shift();
       }
     } catch {
@@ -127,26 +173,26 @@ export async function arrancarApiPrueba(opciones: { raiz?: string; puerto?: numb
 /** Espera a que `GET /api/info` conteste y devuelva la forma esperada. */
 async function esperarInfo(url: string, timeoutMs: number, detalle: () => string): Promise<InfoApi> {
   const fin = Date.now() + timeoutMs;
-  let ultimo = 'sin respuesta';
+  let last = 'sin respuesta';
   while (Date.now() < fin) {
     const ctl = new AbortController();
     const limite = setTimeout(() => ctl.abort(), 2_000);
     try {
       const r = await fetch(url, { signal: ctl.signal });
       if (r.ok) {
-        const cuerpo: unknown = await r.json();
-        const p = InfoSchema.safeParse(cuerpo);
+        const body: unknown = await r.json();
+        const p = InfoSchema.safeParse(body);
         if (p.success) return p.data;
-        ultimo = `forma inesperada: ${JSON.stringify(cuerpo).slice(0, 200)}`;
+        last = `forma inesperada: ${JSON.stringify(body).slice(0, 200)}`;
       } else {
-        ultimo = `HTTP ${r.status}`;
+        last = `HTTP ${r.status}`;
       }
     } catch (e) {
-      ultimo = e instanceof Error ? e.message : String(e);
+      last = e instanceof Error ? e.message : String(e);
     } finally {
       clearTimeout(limite);
     }
     await new Promise((r) => setTimeout(r, 250));
   }
-  throw new Error(`api-prueba: la API no respondió en ${timeoutMs} ms (${ultimo}) · ${detalle()}`);
+  throw new Error(`api-prueba: la API no respondió en ${timeoutMs} ms (${last}) · ${detalle()}`);
 }

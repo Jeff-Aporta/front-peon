@@ -11,7 +11,8 @@
  *   las pruebas y la depuración hablen con el API que se quiere y no con el de producción.
  *   Se prueba `OPTIONS {base}/info` (preflight de CORS, sin lógica) a todas a la vez con 1,5 s de límite y se usa la
  *   primera, en orden de preferencia, que responda; la elegida se recuerda en
- *   `sessionStorage['peon:api-elegida']` y se vuelve a elegir si una llamada falla por red.
+ *   `sessionStorage['peon:api-elegida']` y se vuelve a elegir si una llamada falla por red (salvo que la que se
+ *   cayó sea la API FORZADA: esa manda y no se cambia, W-GATE-07).
  *   Token en `localStorage['peon:token']` y cabecera `Authorization: Bearer <token>` en cada llamada.
  *   La app escucha el evento de ventana `peon:sesion` para repintarse cuando cambia la sesión.
  */
@@ -45,6 +46,9 @@ export const CLAVE_BASE = "peon:api-base";
 const LIMITE_PRUEBA_MS = 1500;
 export const SIN_SERVIDOR =
   "No pudimos conectar con el servidor local ni con el en línea. Inténtalo de nuevo en un momento.";
+/** El API elegido (el forzado) no respondió: no se cambia de servidor, se avisa. */
+export const NO_RESPONSE =
+  "El servidor que elegiste no respondió. Inténtalo de nuevo en un momento.";
 
 function leerSesion(k: string): string | null {
   try {
@@ -377,6 +381,10 @@ async function apiDirecta<T>(
       throw new ErrorApi(estado, e instanceof Error ? e.message : String(e));
     }
     // Falló por red: el servidor elegido se cayó. Se vuelve a elegir (local → en línea) y se reintenta una vez.
+    // PERO si el que se cayó es la API FORZADA, NO se cambia de servidor: la forzada MANDA (W-GATE-07).
+    // (El API de desarrollo no conoce esta sesión: su 401 cerraría la sesión del usuario, y en las
+    // pruebas cerraría la de la prueba — el resto del archivo se quedaría sin sesión.)
+    if (apiForzada() && base === apiForzada()) throw new ErrorApi(0, NO_RESPONSE);
     base = await elegirServidor(true);
     if (!base) throw new ErrorApi(0, SIN_SERVIDOR);
     try {

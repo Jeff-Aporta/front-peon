@@ -15,6 +15,7 @@ todas las apps iswc.
 - [especificar-what](agents/specs/especificar-what.md) — Cómo se escriben specs y pruebas en una app ISWC (estándar común). Úsala antes de escribir o cambiar una spec, una prueba o un comportamiento observable.
 - [10-plataforma](agents/specs/foundation/10-plataforma.md) — Alcance: qué es Peon en Marcha, cómo arranca la página, las tareas de Deno, el build a `dist/cdn/` y los
 - [20-componentes-y-vistas](agents/specs/foundation/20-componentes-y-vistas.md) — Alcance: cómo se define un componente `peon-*`, cómo se registra, cómo se define una vista
+- [30-asistente-y-plugin](agents/specs/foundation/30-asistente-y-plugin.md) — Alcance: el chat con el asistente de la campaña (que lo pintan los componentes `crm-chat-*` del CRM,
 - [70-pruebas-gate-y-sync](agents/specs/foundation/70-pruebas-gate-y-sync.md) — Alcance: el sistema común de pruebas del kit, la batería `test:all` y el sync al entregable.
 - [80-public-controllers](agents/specs/foundation/80-public-controllers.md) — Alcance: cómo consume el front los controllers de cliente de DER (`GET {api}/public-controllers`).
 - [README](agents/specs/foundation/README.md) — Desde estas specs se reconstruye la app (`../FOUNDATION.md`); se mantienen con
@@ -35,10 +36,11 @@ todas las apps iswc.
 
 ## Subproyectos
 
+- [010-Mapa-de-vistas](docs/020-Vistas/010-Mapa-de-vistas.md) — Mapa de vistas
 - [peon-acceso](src/js/components/peon/peon-acceso.md) — Formulario compacto - cambio obligatorio de la clave temporal (en un diálogo) o acceso por cédula y clave.
 - [peon-app](src/js/components/peon/peon-app.md) — Shell de Peón en Marcha. Úsalo una sola vez, en index.html: panel izquierdo (o barra inferior en el celular) y la vista activa.
-- [peon-campana](src/js/components/peon/peon-campana.md) — Notificaciones al estilo de Facebook: contador rojo, lista con avatar y hora relativa, Todas/No leídas, título con (n) y aviso del navegador.
 - [peon-asistente](src/js/components/peon/peon-asistente.md) — Chat con el asistente de la campaña sobre los componentes `crm-chat-*` del CRM (plugin): hilos, herramientas, puesto de la Registraduría, notas de voz y «Reportar un error».
+- [peon-campana](src/js/components/peon/peon-campana.md) — Notificaciones al estilo de Facebook: contador rojo, lista con avatar y hora relativa, Todas/No leídas, título con (n) y aviso del navegador.
 - [peon-ficha-persona](src/js/components/peon/peon-ficha-persona.md) — Ficha (diálogo) de una persona por su ref opaco: Datos, Votación y Bitácora.
 - [peon-noticia](src/js/components/peon/peon-noticia.md) — Lector y editor de una noticia o página de la campaña (Markdown con HTML e iswc-*), con menú contextual «Enviar al VPS para editar».
 - [peon-ajustes](view/ajustes/components/peon-ajustes.md) — Mi perfil, cambio de clave, sesión (servidor conectado y salir).
@@ -53,9 +55,8 @@ todas las apps iswc.
 
 ## Documentación
 
-- [010-Mapa-de-vistas](docs/020-Vistas/010-Mapa-de-vistas.md) — Las pantallas del front en un diagrama (SVG y PNG).
-
 - [README](README.md) — App de web components (vanilla, sin framework) sobre el kit
+- [RESUMEN-F5](RESUMEN-F5.md) — Peon deja su chat propio (`peon-chat*`) y consume los componentes `crm-chat-*` del CRM (repo `Jeff-Aporta/crm`) como plugin del loader de iswc-base, conservando
 
 <!-- FIN ÍNDICE GENERADO POR migrar-agents.mjs -->
 

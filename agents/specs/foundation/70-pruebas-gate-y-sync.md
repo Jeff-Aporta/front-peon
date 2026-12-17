@@ -27,6 +27,10 @@ ejecutable: si `src/` y `view/` se reconstruyen, el catálogo de la sección 6 d
 - [HS-PRU-03] `test:all` = `scripts/gate/run-test-all.mjs` (build → check → pin → test:health → test:e2e) con `gate-cooldown.mjs` (huella de entradas en `.tmp/gate-huellas.json`).
 - [HS-PRU-04] E2E: `scripts/gate/e2e/run.ts` (autoservidor 8851+, reusa uno vivo) + `harness.ts` (Stagehand 4.1, atraviesa shadow roots, sin LLM en el gate).
 - [HS-PRU-05] API real para los e2e: `scripts/gate/e2e/api-real.ts` (levanta `main.ts` de la API con `DATA_DIR` temporal, puerto 8800-8849 y `ADMIN_CLAVE` fija) y `run.ts` la exporta a los procesos de prueba como `API_BASE`.
+- [HS-PRU-06] El harness habla con la página por `page.evaluate`: Stagehand 4.1 valida el argumento con un esquema JSON (una clave con valor `undefined` dentro lo rechaza) y el texto de un elemento se lee de su sombra y de la de sus hijos (el nombre y el rol del menú de sesión los pinta el kit dentro de su sombra, no como texto propio).
+- [HS-PRU-07] Con una API FORZADA (`localStorage['peon:api']`) una llamada que falla por red NO cambia de servidor: la forzada manda (W-GATE-07). Si se cambiara, el API de desarrollo (o el publicado) respondería 401 a una sesión que no es suya y el front cerraría la sesión del usuario (y en las pruebas, la de la prueba: se quedaría sin sesión a mitad de archivo y lo que viene después fallaría sin ser culpa del repo).
+- [HS-PRU-08] El harness: `esperarAusente` da por ausente lo que NO existe (el `contar` devuelve `ok: false` cuando el selector no casa con nada; con un selector compuesto como `iswc-drawer.cajon[open]` el número nunca llega a `'0'`), y el texto de un elemento incluye el de las ranuras (el texto que llega por un `<slot>` es texto del elemento: sin esto, la etiqueta «Verificado» del puesto se perdía).
+- [HS-PRU-09] Cada prueba e2e es INDEPENDIENTE: el cooldown del kit se salta una prueba en verde reciente (x1440) y puede ser justo la que deja la sesión puesta o la que registra a la persona; si una prueba dependiera de otra, el gate se pondría rojo sin que el repo hubiera cambiado. Por eso cada una arranca la app de cero (`arrancar`: recarga sin token) y entra por su cuenta (`entrar`), como en `1y.sesion-api-real.test.ts`.
 - [HS-SYNC-01] `deno task sync:entregable` (`--check` drift, `--dry-run` plan) sobre `sync-entregable.ts`; gate `sync-protocolo.mjs`; checkpoint commit+push del mirror; el entregable nunca recibe commits automáticos.
 
 ## 5. Casos borde y errores
@@ -45,6 +49,7 @@ Los e2e de esta app: `tests/e2e/01.acceso.test.ts` (app abierta, tema, paleta y 
 (el front consume los controllers que sirve su API) y `tests/e2e/1x.sesion.test.ts` (sesión contra la API real:
 W-CAT-05 a W-CAT-09). Las capturas de cada estado quedan en `tests/e2e/.artifacts/` (ignorado por git).
 
-La app recién creada trae los casos base: `tests/e2e/00.bienvenida` (Stagehand determinista),
-`tests/e2e/01.bienvenida-llm` (mismo flujo con `act()` de MiniMax; se salta sin `dev-token.json`) y
-`tests/vistas/bienvenida` (dominio). Cada requisito nuevo suma su prueba con el mismo formato.
+Los casos base del kit son `tests/e2e/00.bienvenida` (Stagehand determinista) y `tests/vistas/bienvenida`
+(dominio). Cada requisito nuevo suma su prueba con el mismo formato. **El gate no usa IA de pago**: Stagehand se
+usa solo como navegador (el harness no tiene modelo, ni clave, ni fichero de credenciales), así que las acciones por
+IA no existen en el repo.

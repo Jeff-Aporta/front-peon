@@ -12,15 +12,17 @@ import { join } from 'node:path';
 import { archivosDePrueba, codigoSalida, correrPruebas, opcionesDeArgv, resumirReporte } from '@iswc/pruebas';
 import { asegurarServidor } from './servidor.ts';
 import { arrancarApi } from './api-real.ts';
+import { apiFolder } from './api-prueba.ts';
 
 const raiz = Deno.cwd();
 const filtro = (Deno.env.get('E2E_FILES') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 const archivos = archivosDePrueba(join(raiz, 'tests', 'e2e')).filter((f) => !filtro.length || filtro.some((s) => f.includes(s)));
 
-// API real (la de `api-peon`): si se dice dónde está (`PEON_API_DIR`), se levanta y las pruebas habla con ella.
-const dirApi = Deno.env.get('PEON_API_DIR');
-const api = dirApi ? await arrancarApi(dirApi) : null;
-if (api) Deno.env.set('API_BASE', api.base);
+// API real (la de `api-peon`): se levanta SIEMPRE. `apiFolder` la busca donde esté (la hermana `../api-peon`
+// o, en un worktree, la del clon principal): sin API no hay e2e que valen, y el runner sale en ROJO.
+const dirApi = apiFolder(raiz);
+const api = await arrancarApi(dirApi);
+Deno.env.set('API_BASE', api.base);
 
 const servidor = await asegurarServidor(raiz);
 Deno.env.set('E2E_BASE_URL', servidor.base);

@@ -27,9 +27,8 @@
  * atraviesa sombras, y lo que hace falta es «el primero que exista».
  */
 import { localBrowser, Stagehand } from '@browserbasehq/stagehand';
-import { crearGeneradorMiniMax } from './minimax.ts';
 import { ArgConsolaSchema } from './schemas.js';
-import type { CredencialesMiniMax, Pagina } from './schemas.js';
+import type { Pagina } from './schemas.js';
 
 /**
  * Navegador del sistema: Stagehand buscaría el Chrome del usuario si no se le da ruta (regla: siempre Edge).
@@ -53,30 +52,24 @@ const rutaEdge = (): string | undefined => {
 
 /**
  * Las opciones de `abrir`.
+ *
+ * El gate es DETERMINISTA: sin modelo y sin IA de pago (Stagehand solo como navegador). Las acciones por
+ * IA no se usan en las pruebas: lo que se comprueba es la UI y el consumo del API.
  */
-export type OpcionesAbrir = {
-  /** Credenciales de `credencialesMiniMax()` para usar `stagehand.act()`/`extract()` (fuera del gate). */
-  llm?: CredencialesMiniMax;
-  /** API a la que debe apuntar el front (`localStorage['peon:api']`): para las pruebas con sesión. */
-  api?: string;
-  /** Tamaño inicial de la ventana (ancho y alto en píxeles). */
-  viewport?: { ancho: number; alto: number };
-};
+export type OpcionesAbrir = { /** API a la que debe apuntar el front (`localStorage['peon:api']`): para las pruebas con sesión. */ api?: string; /** Tamaño inicial de la ventana (ancho y alto en píxeles). */ viewport?: { ancho: number; alto: number }; };
 
 /**
  * Abre la ruta (relativa a la raíz de la app) y espera a que el arranque marque `data-app-ready`.
- * `llm`: credenciales de `credencialesMiniMax()` para usar `stagehand.act()`/`extract()` (fuera del gate).
  * `api`: deja el front apuntando a esa API (y recarga) antes de devolver.
  * `viewport`: el tamaño inicial de la ventana (ancho y alto en píxeles).
  */
 export async function abrir(ruta = 'index.html', opciones: OpcionesAbrir = {}) {
   const base = Deno.env.get('E2E_BASE_URL') ?? 'http://127.0.0.1:8851/';
   const browser = await localBrowser.launch({ headless: Deno.env.get('E2E_HEADLESS') !== 'false', executablePath: rutaEdge() });
-  // Stagehand 4.1 exige adjuntar el navegador antes de usar su contexto. Sin modelo por defecto: el gate
-  // no usa act()/extract(); con `llm`, el modelo es MiniMax con la clave de dev-token.json.
+  // Stagehand 4.1 exige adjuntar el navegador antes de usar su contexto. Sin modelo: el gate no usa
+  // las acciones por IA (eso pagaría y la prueba dejaría de ser determinista).
   const stagehand = await Stagehand.create({
     browser,
-    ...(opciones.llm ? { model: { generate: crearGeneradorMiniMax(opciones.llm) }, domSettleTimeoutMs: 600 } : {}),
   } as Parameters<typeof Stagehand.create>[0]);
   const [page] = await browser.context.pages();
   if (!page) throw new Error('harness: el navegador no abrió página');
@@ -213,6 +206,9 @@ export type Accion =
  * La búsqueda es en profundidad (documento + todas las sombras); los selectores son compuestos.
  */
 export function actuar(page: Pagina, accion: Accion): Promise<{ ok: boolean; texto: string }> {
+  // Stagehand serializa el argumento con `z.json()`: una clave con `undefined` dentro hace fallar la llamada.
+  const { dentro, ...resto } = accion;
+  const arg: Accion = dentro === undefined ? resto : { ...resto, dentro };
   return page.evaluate((a: Accion) => {
     // Todos los elementos del alcance, INCLUDING los que viven dentro de las sombras.
     const elementos = (raiz: ParentNode): Element[] => {
@@ -237,6 +233,11 @@ export function actuar(page: Pagina, accion: Accion): Promise<{ ok: boolean; tex
     const texto = (el: Element): string => {
       const partes: string[] = [];
       const recorrer = (nodo: Node): void => {
+        // Un nodo de texto suelta: su valor ES texto (así entra el de las ranuras).
+        if (nodo.nodeType === 3) {
+          partes.push(nodo.nodeValue ?? '');
+          return;
+        }
         for (const hijo of Array.from(nodo.childNodes)) {
           if (hijo.nodeType === 3) {
             partes.push(hijo.nodeValue ?? '');
@@ -251,6 +252,9 @@ export function actuar(page: Pagina, accion: Accion): Promise<{ ok: boolean; tex
           else recorrer(hijo);
         }
       };
+      // La sombra del propio elemento también cuenta: el nombre y el rol del menú de sesión los
+      // pinta el kit dentro de su sombra, no como texto propio.
+      if (el.shadowRoot) recorrer(el.shadowRoot);
       recorrer(el);
       return partes.join(' ').replace(/\s+/g, ' ').trim();
     };
@@ -304,7 +308,7 @@ export function actuar(page: Pagina, accion: Accion): Promise<{ ok: boolean; tex
       case 'atributo':
         return { ok: true, texto: el.getAttribute(a.nombre) ?? '' };
     }
-  }, accion);
+  }, arg);
 }
 
 /** Espera a que un selector aparezca (búsqueda en profundidad). */
@@ -323,7 +327,10 @@ export async function esperarAusente(page: Pagina, selector: string, timeoutMs =
   const fin = Date.now() + timeoutMs;
   while (Date.now() < fin) {
     const r = await actuar(page, { tipo: 'contar', selector, dentro });
-    if (r.ok && r.texto === '0') return;
+    // `contar` devuelve `ok: false` cuando el selector NO casa con nada (esa es la forma de `contar` en `actuar`):
+    // ausente es exactamente eso. Antes solo se aceptaba `texto === '0'`, que con un selector compuesto
+    // (`iswc-drawer.cajon[open]`) nunca llega: la espera moría siempre y la prueba salía en rojo sin motivo.
+    if (!r.ok || r.texto === '0') return;
     await new Promise((res) => setTimeout(res, 100));
   }
   throw new Error(`harness: "${selector}" sigue ahí después de ${timeoutMs} ms`);

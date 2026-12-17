@@ -236,6 +236,15 @@ class PeonApp extends Componente<PeonAppProps> {
   #pedirEntrar(): void {
     const m = this.#menu;
     if (!m) return;
+    this.#openSessionDropdown(m);
+  }
+
+  /**
+   * Abre el desplegable del menú de sesión (el del kit). El arranque es asíncrono: si se pulsa «Entrar»
+   * antes de que el kit esté definido, `show()` no existe todavía y el clic se pierde (el mismo caso que
+   * `#pedirEntrar` ya cubría): aquí se espera a la definición.
+   */
+  #openSessionDropdown(m: MenuSesion): void {
     void customElements.whenDefined('iswc-session-menu').then(() => requestAnimationFrame(() => m.show()));
   }
 
@@ -263,7 +272,7 @@ class PeonApp extends Componente<PeonAppProps> {
     if (usuarioActivo()) return m;
     // Sin sesión: «Entrar» a todo el ancho. El kit no deja ensanchar su disparador (va en sombras anidadas), así que
     // el botón propio abre el desplegable del kit, que queda debajo como ancla.
-    return html`<div class="entrar-pie">${m}<iswc-button class="entrar-ancho" color="brand" onclick=${() => m.show()}><iswc-icon slot="start" icon="mdi:login"></iswc-icon>Entrar</iswc-button></div>`;
+    return html`<div class="entrar-pie">${m}<iswc-button class="entrar-ancho" color="brand" onclick=${() => this.#openSessionDropdown(m)}><iswc-icon slot="start" icon="mdi:login"></iswc-icon>Entrar</iswc-button></div>`;
   }
 
   /** Campana con contador (plugin `notificaciones` de DER): en el panel (md+) o en la barra inferior (sm/xs). */
