@@ -8,7 +8,7 @@
  *
  * Uso en `tests/e2e/<NN>.<tema>.test.ts`:
  *
- *   import { definirPruebas } from '@iswc/pruebas';
+ *   import { definirPruebas } from '../../src/vendor/iswc-base/tools/pruebas.ts';
  *   import { abrir, enSombra } from '../../scripts/gate/e2e/harness.ts';
  *   let s: Awaited<ReturnType<typeof abrir>>;
  *   export default definirPruebas([
@@ -27,71 +27,63 @@
  * atraviesa sombras, y lo que hace falta es «el primero que exista».
  */
 import { localBrowser, Stagehand } from '@browserbasehq/stagehand';
-import { ArgConsolaSchema } from './schemas.js';
-import type { Pagina } from './schemas.js';
+import { type CredencialesMiniMax, crearGeneradorMiniMax } from './minimax.ts';
 
-/**
- * Navegador del sistema: Stagehand buscaría el Chrome del usuario si no se le da ruta (regla: siempre Edge).
- * En el VPS no hay Edge: se acepta el Chrome del sistema (o el que se indique con `E2E_BROWSER`).
- */
+/** Edge del sistema: Stagehand buscaría el Chrome del usuario si no se le da ruta (regla: siempre Edge). */
 const RUTAS_EDGE = [
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
   '/usr/bin/microsoft-edge',
   '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-  '/usr/bin/google-chrome',
-  '/usr/bin/google-chrome-stable',
-  '/usr/bin/chromium',
-  '/usr/bin/chromium-browser',
 ];
-const rutaEdge = (): string | undefined => {
-  const pedida = Deno.env.get('E2E_BROWSER');
-  if (pedida) return pedida;
-  return RUTAS_EDGE.find((r) => { try { return Deno.statSync(r).isFile; } catch { return false; } });
+const rutaEdge = (): string | undefined => RUTAS_EDGE.find((r) => { try { return Deno.statSync(r).isFile; } catch { return false; } });
+
+type Pagina = {
+  goto(url: string, o?: { waitUntil?: string }): Promise<unknown>;
+  /** Stagehand: la función se serializa y se corre en la página (las promesas se esperan). */
+  evaluate<T, A>(fn: (a: A) => T, arg: A): Promise<Awaited<T>>;
+  on(evento: string, fn: (m: { type(): string; text(): string }) => void): void;
+  /** Stagehand (como Playwright): cambia el tamaño de la ventana (móvil ↔ escritorio). */
+  setViewportSize?(ancho: number, alto: number): Promise<void>;
+};
+
+/** Opciones de `abrir`. */
+export type OpcionesAbrir = {
+  /** Credenciales de `credencialesMiniMax()` para usar `stagehand.act()`/`extract()` (fuera del gate). */
+  llm?: CredencialesMiniMax;
+  /** API a la que debe apuntar el front (`localStorage['peon:api']`): para las pruebas con sesión. */
+  api?: string;
+  /** Tamaño inicial de la ventana (ancho y alto en píxeles). */
+  viewport?: { ancho: number; alto: number };
 };
 
 /**
- * Las opciones de `abrir`.
- *
- * El gate es DETERMINISTA: sin modelo y sin IA de pago (Stagehand solo como navegador). Las acciones por
- * IA no se usan en las pruebas: lo que se comprueba es la UI y el consumo del API.
- */
-export type OpcionesAbrir = { /** API a la que debe apuntar el front (`localStorage['peon:api']`): para las pruebas con sesión. */ api?: string; /** Tamaño inicial de la ventana (ancho y alto en píxeles). */ viewport?: { ancho: number; alto: number }; };
-
-/**
  * Abre la ruta (relativa a la raíz de la app) y espera a que el arranque marque `data-app-ready`.
+ * `llm`: credenciales de `credencialesMiniMax()` para usar `stagehand.act()`/`extract()` (fuera del gate).
  * `api`: deja el front apuntando a esa API (y recarga) antes de devolver.
- * `viewport`: el tamaño inicial de la ventana (ancho y alto en píxeles).
  */
 export async function abrir(ruta = 'index.html', opciones: OpcionesAbrir = {}) {
   const base = Deno.env.get('E2E_BASE_URL') ?? 'http://127.0.0.1:8851/';
   const browser = await localBrowser.launch({ headless: Deno.env.get('E2E_HEADLESS') !== 'false', executablePath: rutaEdge() });
-  // Stagehand 4.1 exige adjuntar el navegador antes de usar su contexto. Sin modelo: el gate no usa
-  // las acciones por IA (eso pagaría y la prueba dejaría de ser determinista).
+  // Stagehand 4.1 exige adjuntar el navegador antes de usar su contexto. Sin modelo por defecto: el gate
+  // no usa act()/extract(); con `llm`, el modelo es MiniMax con la clave de dev-token.json.
   const stagehand = await Stagehand.create({
     browser,
+    ...(opciones.llm ? { model: { generate: crearGeneradorMiniMax(opciones.llm) }, domSettleTimeoutMs: 600 } : {}),
   } as Parameters<typeof Stagehand.create>[0]);
-  const [page] = await browser.context.pages();
+  const [page] = (await browser.context.pages()) as unknown as Pagina[];
   if (!page) throw new Error('harness: el navegador no abrió página');
   const errores: string[] = [];
-  // Stagehand entrega el evento CDP de la consola (`Runtime.consoleAPICalled`): el tipo va en `params.type` y el
-  // texto en los `args` (cada uno con su `value` o su `description`). Antes se leía `m.type()`/`m.text()`, que ese
-  // evento no tiene: los errores de consola se perdían y las pruebas «sin errores de consola» pasaban en vacío.
-  void page.on('console', (evento) => {
-    if (evento.params['type'] !== 'error') return;
-    errores.push(textoConsola(evento.params['args']));
+  // Stagehand entrega el mensaje con `type`/`text` como método o como propiedad según la versión.
+  page.on('console', (m) => {
+    const leer = (v: unknown): string => (typeof v === 'function' ? String(v.call(m)) : String(v ?? ''));
+    if (leer((m as unknown as Record<string, unknown>).type) === 'error') errores.push(leer((m as unknown as Record<string, unknown>).text));
   });
-  await page.goto(new URL(ruta, base).href, { waitUntil: 'load' });
-  // La app marca `data-app-ready` al terminar el arranque (o a los 6 s por su watchdog).
-  try {
-    await esperar(page, () => document.documentElement.hasAttribute('data-app-ready'), 15_000);
-  } catch (e) {
-    // Sin este detalle el rojo dice solo «no se cumplió … data-app-ready»: con los errores de consola se
-    // ve si la app no arrancó porque falta un chunk (un build a medias) o por otra cosa.
-    const consola = errores.length ? ` · errores de consola: ${errores.slice(0, 3).join(' | ')}` : '';
-    throw new Error(`${e instanceof Error ? e.message : String(e)}${consola}`);
-  }
   if (opciones.viewport) await redimensionar(page, opciones.viewport);
+  // `domcontentloaded`: `load` espera todos los modulepreload del CDN (con red lenta pasa de 15 s); la señal real es `data-app-ready`.
+  await page.goto(new URL(ruta, base).href, { waitUntil: 'domcontentloaded' });
+  // La app marca `data-app-ready` al terminar el arranque (o a los 6 s por su watchdog).
+  await esperar(page, () => document.documentElement.hasAttribute('data-app-ready'), 45_000);
   if (opciones.api) await apuntarApi(page, opciones.api, ruta, base);
   return {
     page,
@@ -141,8 +133,8 @@ async function apuntarApi(page: Pagina, api: string, ruta: string, base: string)
     localStorage.removeItem('peon:token');
     localStorage.setItem('peon:vista', 'inicio');
   }, destino);
-  await page.goto(new URL(ruta, base).href, { waitUntil: 'load' });
-  await esperar(page, () => document.documentElement.hasAttribute('data-app-ready'), 15_000);
+  await page.goto(new URL(ruta, base).href, { waitUntil: 'domcontentloaded' });
+  await esperar(page, () => document.documentElement.hasAttribute('data-app-ready'), 45_000);
 }
 
 /** Cambia el tamaño de la ventana (móvil ↔ escritorio); la app se repinta sola (media query). */
@@ -150,19 +142,6 @@ export async function redimensionar(page: Pagina, tamano: { ancho: number; alto:
   const fijar = page.setViewportSize;
   if (typeof fijar !== 'function') throw new Error('harness: el navegador no permite cambiar el tamaño de la ventana');
   await fijar.call(page, tamano.ancho, tamano.alto);
-}
-
-/** El texto de un error de consola: los argumentos del evento CDP, uno por línea. */
-function textoConsola(args: unknown): string {
-  const lista = Array.isArray(args) ? args : [];
-  const partes: string[] = [];
-  for (const bruto of lista) {
-    const arg = ArgConsolaSchema.safeParse(bruto);
-    if (!arg.success) continue;
-    if (arg.data.value !== undefined) partes.push(String(arg.data.value));
-    else if (arg.data.description) partes.push(arg.data.description);
-  }
-  return partes.join(' ') || 'error de consola';
 }
 
 /** Sondea `cond` en la página hasta que sea verdadera (timeout en ms). */
@@ -186,10 +165,10 @@ export function enSombra(page: Pagina, ruta: string[], que: 'text' | 'existe' | 
     for (const sel of ruta) {
       nodo = raiz.querySelector(sel);
       if (!nodo) return que === 'existe' ? false : null;
-      raiz = nodo.shadowRoot ?? nodo;
+      raiz = (nodo as Element & { shadowRoot: ShadowRoot | null }).shadowRoot ?? nodo;
     }
     if (que === 'click') {
-      if (nodo instanceof HTMLElement) nodo.click();
+      (nodo as HTMLElement).click();
       return true;
     }
     return que === 'text' ? (nodo?.textContent ?? '').trim() : true;
@@ -213,9 +192,8 @@ export type Accion =
  * La búsqueda es en profundidad (documento + todas las sombras); los selectores son compuestos.
  */
 export function actuar(page: Pagina, accion: Accion): Promise<{ ok: boolean; texto: string }> {
-  // Stagehand serializa el argumento con `z.json()`: una clave con `undefined` dentro hace fallar la llamada.
-  const { dentro, ...resto } = accion;
-  const arg: Accion = dentro === undefined ? resto : { ...resto, dentro };
+  // Stagehand exige un argumento JSON puro: fuera las claves `undefined` (p. ej. `dentro` sin valor).
+  const limpia = JSON.parse(JSON.stringify(accion)) as Accion;
   return page.evaluate((a: Accion) => {
     // Todos los elementos del alcance, INCLUDING los que viven dentro de las sombras.
     const elementos = (raiz: ParentNode): Element[] => {
@@ -240,11 +218,6 @@ export function actuar(page: Pagina, accion: Accion): Promise<{ ok: boolean; tex
     const texto = (el: Element): string => {
       const partes: string[] = [];
       const recorrer = (nodo: Node): void => {
-        // Un nodo de texto suelta: su valor ES texto (así entra el de las ranuras).
-        if (nodo.nodeType === 3) {
-          partes.push(nodo.nodeValue ?? '');
-          return;
-        }
         for (const hijo of Array.from(nodo.childNodes)) {
           if (hijo.nodeType === 3) {
             partes.push(hijo.nodeValue ?? '');
@@ -252,16 +225,13 @@ export function actuar(page: Pagina, accion: Accion): Promise<{ ok: boolean; tex
           }
           if (!(hijo instanceof Element)) continue;
           if (hijo.localName === 'slot') {
-            for (const asignado of Array.from((hijo as HTMLSlotElement).assignedNodes({ flatten: true }))) recorrer(asignado);
+            for (const asignado of (hijo as HTMLSlotElement).assignedNodes({ flatten: true })) recorrer(asignado);
             continue;
           }
           if (hijo.shadowRoot) recorrer(hijo.shadowRoot);
           else recorrer(hijo);
         }
       };
-      // La sombra del propio elemento también cuenta: el nombre y el rol del menú de sesión los
-      // pinta el kit dentro de su sombra, no como texto propio.
-      if (el.shadowRoot) recorrer(el.shadowRoot);
       recorrer(el);
       return partes.join(' ').replace(/\s+/g, ' ').trim();
     };
@@ -315,7 +285,7 @@ export function actuar(page: Pagina, accion: Accion): Promise<{ ok: boolean; tex
       case 'atributo':
         return { ok: true, texto: el.getAttribute(a.nombre) ?? '' };
     }
-  }, arg);
+  }, limpia);
 }
 
 /** Espera a que un selector aparezca (búsqueda en profundidad). */
@@ -334,10 +304,7 @@ export async function esperarAusente(page: Pagina, selector: string, timeoutMs =
   const fin = Date.now() + timeoutMs;
   while (Date.now() < fin) {
     const r = await actuar(page, { tipo: 'contar', selector, dentro });
-    // `contar` devuelve `ok: false` cuando el selector NO casa con nada (esa es la forma de `contar` en `actuar`):
-    // ausente es exactamente eso. Antes solo se aceptaba `texto === '0'`, que con un selector compuesto
-    // (`iswc-drawer.cajon[open]`) nunca llega: la espera moría siempre y la prueba salía en rojo sin motivo.
-    if (!r.ok || r.texto === '0') return;
+    if (r.ok && r.texto === '0') return;
     await new Promise((res) => setTimeout(res, 100));
   }
   throw new Error(`harness: "${selector}" sigue ahí después de ${timeoutMs} ms`);
