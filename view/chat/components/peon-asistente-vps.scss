@@ -1,6 +1,5 @@
-@use "vista";
-@use "tokens" as t;
 
+<<<<<<<< HEAD:view/chat/components/peon-asistente-vps.scss
 /* La vista solo da el alto (el del cuerpo de las pestañas, sin medir la ventana): el chat
    (<peon-asistente>) desplaza su lista de mensajes por dentro. */
 .chat-vista {
@@ -8,3 +7,5 @@
   max-width: 56em;
   padding-top: t.esp(3);
 }
+========
+>>>>>>>> sync/backup-f9d8e2d:view/chat/components/peon-chat-vps.scss
