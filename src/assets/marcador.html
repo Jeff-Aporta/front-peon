@@ -13,6 +13,13 @@
 <title>Captura asistida del puesto · Peón en Marcha</title>
 <link rel="icon" type="image/png" href="../assets/logo-96.png">
 <link rel="stylesheet" href="../dist/cdn/styles/app.css">
+<!-- El kit ISWC (el MISMO pin que la app): su base y sus paletas, y el loader que trae los componentes.
+     Los controles de esta página son del kit (iswc-textarea, iswc-button), no HTML a mano. -->
+<link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@937a06bf5914f752e29fdc7b26cc9ebb7dabf0c7/dist/cdn/is-base.min.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@937a06bf5914f752e29fdc7b26cc9ebb7dabf0c7/dist/cdn/is-base.min.css"></noscript>
+<link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@937a06bf5914f752e29fdc7b26cc9ebb7dabf0c7/dist/cdn/palettes.min.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@937a06bf5914f752e29fdc7b26cc9ebb7dabf0c7/dist/cdn/palettes.min.css"></noscript>
+<script type="module" src="https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@937a06bf5914f752e29fdc7b26cc9ebb7dabf0c7/dist/cdn/core/loader.min.mjs"></script>
 <style>
   /* La hoja de la app oculta el body hasta que la app arranca (para que no se vea a medias); estas páginas
      son sueltas y no arrancan la app, así que hay que volverlo visible. */
@@ -21,10 +28,8 @@
   h1 { font-size: 1.35rem; margin: 0 0 .3rem; color: #5B1FA6; }
   ol { padding-left: 1.1rem; }
   li { margin: .5rem 0; }
-  .cod { display: block; width: 100%; font-family: ui-monospace, monospace; font-size: .78rem; padding: .6rem;
-         border: 1px solid #d8d2e6; border-radius: .5rem; background: #fff; }
+  .cod { display: block; width: 100%; font-family: ui-monospace, monospace; font-size: .78rem; }
   .nota { font-size: .85rem; color: #555; background: #fff; border-left: 3px solid #5B1FA6; padding: .7rem .9rem; border-radius: .3rem; }
-  button { font: inherit; padding: .55rem 1rem; border-radius: .5rem; border: 0; background: #5B1FA6; color: #fff; cursor: pointer; }
   a { color: #5B1FA6; }
 </style>
 </head>
@@ -44,8 +49,8 @@
   <h2>1. Copia este código</h2>
   <p class="nota">Es un «marcador»: un botón en tu barra de favoritos que hace el paso 3. Se lee <strong>lo que ya
      tienes en pantalla</strong>; no consulta nada por su cuenta ni guarda datos en ningún sitio.</p>
-  <textarea class="cod" id="cod" readonly rows="4" aria-label="Código del marcador"></textarea>
-  <p><button id="copiar" type="button">Copiar el código</button></p>
+  <iswc-textarea class="cod" id="cod" readonly rows="4" full-width aria-label="Código del marcador"></iswc-textarea>
+  <p><iswc-button id="copiar" type="button">Copiar el código</iswc-button></p>
 
   <h2>2. Agrégalo a tus favoritos</h2>
   <ol>
@@ -57,7 +62,16 @@
   <p><a href="../captura.html">Abrir la ventana de captura</a> (si ya tienes el marcador y solo quieres probarlo) ·
      <a href="../">Volver a la app</a></p>
 </main>
-<script>
+<script type="module">
+  // Los controles son del kit: se piden por el mismo pin que usa la app. Sin red, la página avisa y no hace nada.
+  const L = globalThis.iswcLoader;
+  try {
+    if (!L) throw new Error("falta iswcLoader");
+    await L.load("iswc-textarea", "iswc-button");
+  } catch (e) {
+    console.warn("[peon] arranque", e);
+  }
+
   // El marcador: lee el texto visible de la página y se lo pasa a la app por una ventanita.
   // No consulta nada a la Registraduría ni a la API por su cuenta.
   const destino = "https://jeff-aporta.github.io/front-peon/captura.html";
@@ -76,7 +90,8 @@
   document.getElementById("cod").value = codigo;
   document.getElementById("copiar").addEventListener("click", function () {
     const c = document.getElementById("cod");
-    c.select();
+    // El iswc-textarea guarda el <textarea> nativo dentro de su sombra: se selecciona ese.
+    if (c.textarea) c.textarea.select();
     if (navigator.clipboard) {
       navigator.clipboard.writeText(c.value).then(function () {
         document.getElementById("copiar").textContent = "¡Copiado!";

@@ -19,6 +19,7 @@ con el kit iswc-base (`iswc-*`) y componentes propios `peon-*`.
 - [W-PLAT-07] El kit se usa siempre en la misma versión congelada en toda la app (página, vistas aisladas, demos).
 - [W-PLAT-13] La app es abierta: sin sesión se ve el shell con lo público (Inicio, Noticias, Cómo votar, Privacidad) y se entra desde un desplegable, sin pantalla de acceso; lo de usuarios y lo operativo aparece al entrar (tabla de rutas en `api-peon/docs/RUTAS-PUBLICAS.md`).
 - [W-PLAT-14] Con la API local caída la app pasa sola a la API en línea (y al revés en el host publicado); Ajustes → Sesión dice a cuál está conectada.
+- [W-PLAT-15] Las páginas sueltas de la app (la ventana de captura `captura.html` y la del marcador `src/assets/marcador.html`) usan los controles del kit (`iswc-select`, `iswc-option`, `iswc-textarea`, `iswc-button`): ningún HTML a mano, y el kit se pide con el MISMO pin que la app.
 
 ## 3. Guía HOW WEAK
 
@@ -44,7 +45,10 @@ con el kit iswc-base (`iswc-*`) y componentes propios `peon-*`.
 - [W-PLAT-10] Tras el build existen `boot.js`, `peonLoader.min.mjs`, `deps.json`, `asset-hashes.json`, `build-stamp.json` y `_chunks/`.
 - [W-PLAT-11] Un solo SHA de 40 hex del kit en todo HTML/TS y cero referencias mutables (`deno task pin` en exit 0).
 - [W-PLAT-12] E2E: la página arranca sin errores de consola y queda marcada como lista.
+- [W-PLAT-16] El HTML de la app no lleva ningún control artesanal (`<button>`, `<select>`, `<input>`, `<table>`): lo comprueba `tests/gobernanza/controles-iswc.test.ts`. La ventana de captura se prueba e2e (`tests/e2e/03.captura.test.ts`): sus controles son los del kit y el kit llega por el pin de la app.
 
 ## 7. Notas
 
-Sin notas.
+Las páginas sueltas (las de la captura asistida) no entran en el build: se sirven tal cual y arrancan solas. Cargan
+el loader del kit por el pin de la app y piden sus controles (`L.load('iswc-select', …)`) antes de usarlos; si el
+CDN no contesta, avisan y esa parte de la página no funciona (el resto sigue igual).

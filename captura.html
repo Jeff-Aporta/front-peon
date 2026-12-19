@@ -14,13 +14,18 @@
 <title>Captura del puesto · Peón en Marcha</title>
 <link rel="icon" type="image/png" href="./src/assets/logo-96.png">
 <link rel="stylesheet" href="./dist/cdn/styles/app.css">
+<!-- El kit ISWC (el MISMO pin que la app): su base y sus paletas, y el loader que trae los componentes.
+     Los controles de esta página son del kit (iswc-select, iswc-option, iswc-button), no HTML a mano. -->
+<link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@937a06bf5914f752e29fdc7b26cc9ebb7dabf0c7/dist/cdn/is-base.min.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@937a06bf5914f752e29fdc7b26cc9ebb7dabf0c7/dist/cdn/is-base.min.css"></noscript>
+<link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@937a06bf5914f752e29fdc7b26cc9ebb7dabf0c7/dist/cdn/palettes.min.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@937a06bf5914f752e29fdc7b26cc9ebb7dabf0c7/dist/cdn/palettes.min.css"></noscript>
+<script type="module" src="https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@937a06bf5914f752e29fdc7b26cc9ebb7dabf0c7/dist/cdn/core/loader.min.mjs"></script>
 <style>
   /* La hoja de la app oculta el body hasta que la app arranca (para que no se vea a medias); estas páginas
      son sueltas y no arrancan la app, así que hay que volverlo visible. */
   body { margin: 0; padding: 1rem; font-family: system-ui, sans-serif; background: #faf9f7; color: #1b1b1b; visibility: visible; }
   h1 { font-size: 1.2rem; margin: 0 0 .4rem; color: #5B1FA6; }
-  label { display: block; font-size: .82rem; color: #555; margin: .6rem 0 .2rem; }
-  select, input { font: inherit; width: 100%; padding: .5rem; border: 1px solid #d8d2e6; border-radius: .4rem; background: #fff; }
   .dato { display: grid; grid-template-columns: 8rem 1fr; gap: .2rem .6rem; background: #fff; padding: .8rem;
           border-radius: .5rem; border: 1px solid #e6e1ef; margin: .8rem 0; font-size: .9rem; }
   .dato b { color: #555; font-weight: 600; }
@@ -28,8 +33,6 @@
   .ok { background: #e8f5ec; border-left: 3px solid #0F7A38; }
   .mal { background: #fdecec; border-left: 3px solid #b3261e; }
   .espera { background: #fff; border-left: 3px solid #5B1FA6; }
-  button { font: inherit; padding: .55rem 1.1rem; border-radius: .5rem; border: 0; background: #5B1FA6; color: #fff; cursor: pointer; }
-  button[disabled] { opacity: .5; cursor: default; }
   a { color: #5B1FA6; }
   .pie { font-size: .78rem; color: #666; margin-top: 1rem; }
 </style>
@@ -41,15 +44,27 @@
 
   <div id="form" hidden>
     <div class="dato" id="datos"></div>
-    <label for="persona">¿De quién es este puesto?</label>
-    <select id="persona"></select>
-    <p style="margin-top:.9rem"><button id="guardar" type="button">Guardar el puesto</button></p>
+    <iswc-select id="persona" label="¿De quién es este puesto?" full-width></iswc-select>
+    <p style="margin-top:.9rem"><iswc-button id="guardar" type="button">Guardar el puesto</iswc-button></p>
   </div>
 
   <p class="pie">Esta ventana solo lee lo que ya tienes en pantalla en la página oficial. No consulta nada por su cuenta.
      <a href="./">Ir a la app</a></p>
 </main>
-<script>
+<script type="module">
+  // Los controles son del kit: se piden por el mismo pin que usa la app. Sin red, la página avisa y no hace nada
+  // (el select y el botón quedan sin definir): es el precio de que TODA la UI sea del kit.
+  const L = globalThis.iswcLoader;
+  try {
+    if (!L) throw new Error("falta iswcLoader");
+    await L.load("iswc-select", "iswc-option", "iswc-button");
+  } catch (e) {
+    console.warn("[peon] arranque", e);
+    const msg = document.getElementById("msg");
+    msg.textContent = "No se pudo cargar el kit de la interfaz (revisa la conexión).";
+    msg.className = "msg mal";
+  }
+
   // --- La API: la misma base que usa la app (localStorage) ---
   function token() { return localStorage.getItem("peon:token") || ""; }
 
@@ -121,19 +136,21 @@
       const lista = await pedir("personas?limite=200");
       sel.innerHTML = "";
       if (!lista.length) {
-        const o = document.createElement("option");
+        const o = document.createElement("iswc-option");
         o.textContent = "No hay personas registradas";
         o.value = "";
         sel.appendChild(o);
-        boton.disabled = true;
+        boton.toggleAttribute("disabled", true);
         return;
       }
       for (const p of lista) {
-        const o = document.createElement("option");
+        const o = document.createElement("iswc-option");
         o.value = p.ref;
         o.textContent = p.nombres + " " + p.apellidos + (p.puesto ? " (puesto: " + p.puesto + ")" : "");
         sel.appendChild(o);
       }
+      // El iswc-select NO elige solo (a diferencia del select nativo): se elige la primera persona, como antes.
+      sel.value = lista[0].ref;
     } catch (e) {
       avisar("No se pudieron cargar las personas: " + e.message + ". ¿Abriste la app y entraste con tu cuenta?", "mal");
     }
@@ -175,7 +192,7 @@
   boton.addEventListener("click", async function () {
     const ref = sel.value;
     if (!ref || !puesto) return;
-    boton.disabled = true;
+    boton.toggleAttribute("disabled", true);
     try {
       const cuerpo = { puestoManual: { nombre: puesto.nombre, direccion: puesto.direccion || null,
         municipio: puesto.municipio || null, departamento: puesto.departamento || null, mesa: puesto.mesa || null } };
@@ -184,7 +201,7 @@
       boton.textContent = "Guardado";
     } catch (e) {
       avisar("No se pudo guardar: " + e.message, "mal");
-      boton.disabled = false;
+      boton.toggleAttribute("disabled", false);
     }
   });
 
