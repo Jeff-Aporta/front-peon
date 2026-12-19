@@ -1,4 +1,3 @@
-<<<<<<<< HEAD:view/chat/components/peon-asistente-vps.md
 ---
 name: peon-asistente-vps
 description: Vista del asistente: monta el anfitrión del chat `<peon-asistente>` (el chat lo pintan los componentes `crm-chat-*` del CRM).
@@ -47,6 +46,3 @@ Vista del asistente: monta el anfitrión del chat `<peon-asistente>` (el chat lo
   document.querySelector('peon-asistente-vps').props = {"pestana": "chat"};
 </script>
 ```
-========
-
->>>>>>>> sync/backup-f9d8e2d:view/chat/components/peon-chat-vps.md

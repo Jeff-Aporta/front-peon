@@ -1,5 +1,4 @@
-<<<<<<<< HEAD:src/js/components/peon/peon-asistente.ts
-// @contexto specs/foundation/30-asistente-y-plugin.md · D:/VPS/specs/ecosistema-plugins-crm.md (F5)
+// @contexto agents/specs/foundation/30-asistente-y-plugin.md · D:/VPS/specs/ecosistema-plugins-crm.md (F5)
 /**
  * <peon-asistente> — el chat con el asistente de la campaña, sobre los componentes `crm-chat-*` del CRM.
  *
@@ -1063,5 +1062,3 @@ class PeonAsistente extends Componente<PeonAsistenteProps> {
 }
 
 define(PeonAsistente);
-========
->>>>>>>> sync/backup-f9d8e2d:src/js/components/peon/peon-chat.ts
