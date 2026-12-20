@@ -41,7 +41,7 @@ dice QUÉ se verifica, no cómo.
   afirmar comportamiento.
 - **Excepción declarada**: los guardianes de estructura (invariantes de arquitectura que el navegador
   no ve: anatomía de componentes, pines, tokens). Su cabecera dice qué bug protegen.
-- **UI** → Stagehand determinista (`scripts/gate/e2e/harness.ts`): opera la página como un usuario.
+- **UI** → Stagehand determinista (`agents/scripts/gate/e2e/harness.ts`): opera la página como un usuario.
 - **API / datos sin UI** → los controladores de cliente de la app (la fachada tipada), nunca `fetch`
   a mano; rutas y métodos salen del contrato, nunca quemados.
 - **Dominio puro** → importando el módulo publicado en `dist/cdn/` (lo que de verdad se sirve).

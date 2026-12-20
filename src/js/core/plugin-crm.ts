@@ -1,4 +1,4 @@
-// @contexto specs/foundation/30-asistente-y-plugin.md · D:/VPS/specs/ecosistema-plugins-crm.md (F5)
+// @contexto agents/specs/foundation/30-asistente-y-plugin.md · D:/VPS/specs/ecosistema-plugins-crm.md (F5)
 /**
  * plugin-crm.ts — el chat de peon es el del CRM, cargado como PLUGIN del loader de iswc-base.
  *
@@ -10,7 +10,7 @@
  * El SHA es FIJO (40 hex). `9264cfdd5eef083657167c49c9de7413f8043e54` es el último commit de `front-crm`
  * documentado como VERDE (`ESTADO-CONSOLIDADO-29NOV.md`: 101/101; el commit posterior `1ba5944` es del
  * API de pagos y no está certificado). Cuando el CRM cierre otra tanda en verde, se sube aquí el SHA (y
- * el `specs/foundation/30-asistente-y-plugin.md` lo anota).
+ * el `agents/specs/foundation/30-asistente-y-plugin.md` lo anota).
  *
  * El CRM es un monorepo: su `dist/cdn/` vive en `front-crm/dist/cdn/`, así que `ruta` dice dónde está.
  *

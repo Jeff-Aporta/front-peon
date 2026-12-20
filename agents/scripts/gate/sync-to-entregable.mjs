@@ -15,7 +15,7 @@ import { basename, resolve } from 'node:path';
 import process from 'node:process';
 import { codigoSync, correrSync, modoDeArgv } from '@iswc/sync-entregable';
 
-const MIRROR = resolve(import.meta.dirname, '..', '..');
+const MIRROR = resolve(import.meta.dirname, '..', '..', '..');
 const ENTREGABLE = process.env.ENTREGABLE ?? resolve(MIRROR, '..', '..', '_entregable', basename(MIRROR));
 const args = process.argv.slice(2);
 if (args.some((a) => a === '--skip-gate' || a.startsWith('--aprobado-por'))) {
@@ -40,7 +40,7 @@ export const CONFIG = {
     { desde: 'README.md', accion: 'replace' },
   ],
   bloqueados: ['.gitignore', 'node_modules/**', '.git/**', 'deno.json', 'deno.lock'],
-  gate: { cmd: 'deno', args: ['run', '-A', 'scripts/gate/sync-protocolo.mjs'] },
+  gate: { cmd: 'deno', args: ['run', '-A', 'agents/scripts/gate/sync-protocolo.mjs'] },
   checkpoint: { mensaje: 'feat: sync to entregable', push: true },
 };
 

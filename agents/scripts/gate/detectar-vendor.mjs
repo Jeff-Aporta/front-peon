@@ -18,9 +18,9 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import process from 'node:process';
 
-const RAIZ = join(import.meta.dirname, '..', '..');
+const RAIZ = join(import.meta.dirname, '..', '..', '..');
 const API = (process.env.API_BASE ?? 'http://127.0.0.1:8098/api').replace(/\/+$/, '');
-const MAPA = join(RAIZ, 'scripts', 'gate', 'detector-import-map.json');
+const MAPA = join(RAIZ, 'agents', 'scripts', 'gate', 'detector-import-map.json');
 const DETECTOR = 'https://cdn.jsdelivr.net/gh/Jeff-Aporta/DER@253f230e3e0a6a7d10f23698ed87362d2717ffbf/tools/detectar-vendor-controllers.ts';
 
 /** El manifiesto del API (o `null` si no está a mano). */

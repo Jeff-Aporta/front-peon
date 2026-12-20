@@ -1,5 +1,5 @@
 /**
- * `scripts/diagramas.ts` — el mapa de vistas del front, en **SVG y PNG**.
+ * `agents/scripts/diagramas.ts` — el mapa de vistas del front, en **SVG y PNG**.
  *
  * Las vistas salen del codigo (las carpetas de `view/`): el diagrama lo pinta el plugin de
  * diagramas del kit (`iswd-*`) con Playwright en headless, a traves de la herramienta de DER

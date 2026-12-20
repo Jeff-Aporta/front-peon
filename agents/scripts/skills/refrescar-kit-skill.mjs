@@ -14,7 +14,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-const ROOT = join(import.meta.dirname, '..', '..');
+const ROOT = join(import.meta.dirname, '..', '..', '..');
 const REPO = 'Jeff-Aporta/is-webcomponents';
 const pin = (await Deno.readTextFile(join(ROOT, 'src', 'js', 'iswc.ts'))).match(/@([0-9a-f]{40})\//)?.[1];
 if (!pin) {

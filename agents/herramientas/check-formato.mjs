@@ -475,7 +475,7 @@ if (!ES_MODULO) {
     const md = [];
     md.push(`# Auditoría de formato (reglas 1-3 del autor, 11-dic-2026)`);
     md.push('');
-    md.push(`Generado por \`herramientas/check-formato.mjs\` (raíz \`${RAIZ}\`).`);
+    md.push(`Generado por \`agents/herramientas/check-formato.mjs\` (raíz \`${RAIZ}\`).`);
     md.push('');
     md.push('| repo | ficheros | R1 una sentencia por línea | R2 un type por línea | R3 type en vez de interface | total |');
     md.push('|---|---|---|---|---|---|');

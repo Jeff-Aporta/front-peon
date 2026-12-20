@@ -1,4 +1,4 @@
-// @contexto specs/foundation/30-asistente-y-plugin.md
+// @contexto agents/specs/foundation/30-asistente-y-plugin.md
 /**
  * errores.test.ts — «Reportar un error»: el problema va al plugin `errores` de DER por la API de peon (WHAT).
  *

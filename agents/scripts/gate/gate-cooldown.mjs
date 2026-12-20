@@ -1,5 +1,5 @@
 // @contexto INDICE.md · skills/iswc-foundation/SKILL.md
-// scripts/gate/gate-cooldown.mjs
+// agents/scripts/gate/gate-cooldown.mjs
 //
 // Pasos del gate (guardianes, vigilantes, build, tests) con el MISMO cooldown
 // que los tests (vendor iswc `test-cooldown.ts`, factor x600): un paso que

@@ -1,4 +1,4 @@
-// @contexto specs/foundation/30-asistente-y-plugin.md
+// @contexto agents/specs/foundation/30-asistente-y-plugin.md
 /**
  * plugin.test.ts — el chat de peon es el del CRM, como plugin del loader de iswc-base (WHAT).
  *

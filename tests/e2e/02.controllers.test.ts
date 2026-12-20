@@ -11,7 +11,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { definirPruebas } from '@iswc/pruebas';
-import { abrir, esperar } from '../../scripts/gate/e2e/harness.ts';
+import { abrir, esperar } from '../../agents/scripts/gate/e2e/harness.ts';
 
 const API = (Deno.env.get('API_BASE') ?? 'http://127.0.0.1:8098/api').replace(/\/+$/, '');
 const BASE_PAGINA = Deno.env.get('E2E_BASE_URL') ?? 'http://127.0.0.1:8851/';

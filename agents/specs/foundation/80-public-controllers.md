@@ -29,7 +29,7 @@ por su URL (la URL lleva el hash del contenido: **la URL ES la versión**).
 
 ## 4. Contratos HOW STRONG
 
-- [HS-CTRL-01] El detector se consume **por CDN con pin SHA** (el de DER): `scripts/gate/detectar-vendor.mjs` (la tarea `deno task detectar:vendor`) y su `scripts/gate/detector-import-map.json`.
+- [HS-CTRL-01] El detector se consume **por CDN con pin SHA** (el de DER): `agents/scripts/gate/detectar-vendor.mjs` (la tarea `deno task detectar:vendor`) y su `agents/scripts/gate/detector-import-map.json`.
 - [HS-CTRL-02] Los tipos se bajan del API con `deno task controllers:tipos` y se guardan en `src/types/` (`NO EDITAR`: los genera el servidor); el `deno.json` los declara como `@peon/<modulo>`.
 - [HS-CTRL-03] El detector corre en el gate como prueba de gobernanza (`tests/gobernanza/vendor-controllers.test.ts`), que es parte de `test:health` (y, por tanto, de `test:all`).
 

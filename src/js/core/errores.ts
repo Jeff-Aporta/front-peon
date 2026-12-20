@@ -1,4 +1,4 @@
-// @contexto specs/foundation/30-asistente-y-plugin.md
+// @contexto agents/specs/foundation/30-asistente-y-plugin.md
 /**
  * errores.ts — «Reportar un error»: deja el problema en la cola del plugin `errores` de DER.
  *

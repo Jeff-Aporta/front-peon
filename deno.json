@@ -40,31 +40,31 @@
     "zod": "npm:zod@4.4.3"
   },
   "tasks": {
-    "build:scss": "deno run -A scripts/build/build-scss.mjs",
+    "build:scss": "deno run -A agents/scripts/build/build-scss.mjs",
     "icons": "deno run -A --reload=https://raw.githubusercontent.com/Jeff-Aporta/is-webcomponents/ src/assets/dl.js",
     "build": "deno task icons ; deno task build:scss && deno run -A src/utils/build.ts",
     "dev": "deno run -A src/utils/build.ts --watch",
     "serve": "deno run -A jsr:@std/http@1/file-server -p 4200 --host 127.0.0.1",
-    "check": "deno check src/ view/ scripts/ tests/",
-    "diagramas": "deno run -A scripts/diagramas.ts",
+    "check": "deno check src/ view/ agents/scripts/ tests/",
+    "diagramas": "deno run -A agents/scripts/diagramas.ts",
     "pin": "deno run -A --reload=https://raw.githubusercontent.com/Jeff-Aporta/is-webcomponents/ https://raw.githubusercontent.com/Jeff-Aporta/is-webcomponents/main/dist/cdn/vendor-distributions/shared/tools/pin-update.mjs --repo=Jeff-Aporta/is-webcomponents --raices=index.html,src/assets/dl.js,src,view,deno.json",
-    "kit:skill": "deno run -A scripts/skills/refrescar-kit-skill.mjs",
-    "test": "deno task build && deno run -A scripts/gate/test-health.mjs",
-    "test:health": "deno run -A scripts/gate/test-health.mjs",
+    "kit:skill": "deno run -A agents/scripts/skills/refrescar-kit-skill.mjs",
+    "test": "deno task build && deno run -A agents/scripts/gate/test-health.mjs",
+    "test:health": "deno run -A agents/scripts/gate/test-health.mjs",
     "formato": "deno run -A agents/herramientas/check-formato.mjs --repo .",
-    "test:e2e": "deno run -A scripts/gate/e2e/run.ts",
-    "test:all": "deno run -A scripts/gate/run-test-all.mjs",
-    "test:all:halt": "deno run -A scripts/gate/run-test-all.mjs --halt",
-    "sync:entregable": "deno run -A scripts/gate/sync-to-entregable.mjs",
-    "controllers:tipos": "deno run -A scripts/controllers-tipos.mjs",
-    "detectar:vendor": "deno run -A scripts/gate/detectar-vendor.mjs"
+    "test:e2e": "deno run -A agents/scripts/gate/e2e/run.ts",
+    "test:all": "deno run -A agents/scripts/gate/run-test-all.mjs",
+    "test:all:halt": "deno run -A agents/scripts/gate/run-test-all.mjs --halt",
+    "sync:entregable": "deno run -A agents/scripts/gate/sync-to-entregable.mjs",
+    "controllers:tipos": "deno run -A agents/scripts/controllers-tipos.mjs",
+    "detectar:vendor": "deno run -A agents/scripts/gate/detectar-vendor.mjs"
   },
   "lint": {
     "include": [
       "src/",
       "view/",
       "tests/",
-      "scripts/"
+      "agents/scripts/"
     ],
     "exclude": [
       "src/types/"

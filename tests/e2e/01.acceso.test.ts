@@ -5,7 +5,7 @@
  * (`iswc-session-menu`, sin pantalla de acceso), la paleta de la campaña y que siempre es modo claro.
  */
 import { definirPruebas } from '@iswc/pruebas';
-import { abrir, enSombra, esperar } from '../../scripts/gate/e2e/harness.ts';
+import { abrir, enSombra, esperar } from '../../agents/scripts/gate/e2e/harness.ts';
 
 let s: Awaited<ReturnType<typeof abrir>>;
 

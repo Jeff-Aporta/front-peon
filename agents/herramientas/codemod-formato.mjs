@@ -8,9 +8,9 @@
  * no cambia la lógica.
  *
  * Uso:
- *   node herramientas/codemod-formato.mjs --repo <carpeta>            # informa (dry-run)
- *   node herramientas/codemod-formato.mjs --repo <carpeta> --aplicar  # escribe
- *   node herramientas/codemod-formato.mjs --fichero <fichero> --aplicar
+ *   node agents/herramientas/codemod-formato.mjs --repo <carpeta>            # informa (dry-run)
+ *   node agents/herramientas/codemod-formato.mjs --repo <carpeta> --aplicar  # escribe
+ *   node agents/herramientas/codemod-formato.mjs --fichero <fichero> --aplicar
  *
  * Lo que NO hace (a propósito): no arregla `interface` (eso es revisión manual: un `interface`
  * puede extender otro y cambiarlo a `type` no es automático) ni los tipos repartidos en varias
@@ -126,6 +126,6 @@ if (!ES_MODULO) {
     if (APLICAR && r.cambios) writeFileSync(FICHERO, r.texto, 'utf8');
     console.log(`${FICHERO}: ${r.cambios} líneas partidas${APLICAR ? ' (escrito)' : ''}`);
   } else {
-    console.log('uso: node herramientas/codemod-formato.mjs --fichero <f> [--aplicar]');
+    console.log('uso: node agents/herramientas/codemod-formato.mjs --fichero <f> [--aplicar]');
   }
 }

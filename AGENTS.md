@@ -6,6 +6,12 @@ todas las apps iswc.
 
 
 <!-- INICIO ÍNDICE GENERADO POR migrar-agents.mjs -->
+## Runbooks
+
+- [README](agents/runbooks/README.md) — Los runbooks describen el **CÓMO**: los procedimientos repetibles ya resueltos, con los pasos numerados, la
+- [gate-completo](agents/runbooks/gate-completo.md) — Correr la batería completa del front (deno task test:all: build, check, formato, pin, test:health y test:e2e), leer su resumen y qué hacer cuando cada paso sale en rojo.
+- [sync-al-entregable](agents/runbooks/sync-al-entregable.md) — Copiar los artefactos del front al entregable (mirror -> _entregable) con la única autorización que existe: el gate en verde, y después el checkpoint del mirror.
+
 ## Especificaciones
 
 - [FOUNDATION](agents/specs/FOUNDATION.md) — Prompt guía para lanzar agentes HOW «ciegos» que reconstruyan `src/` y `view/` SOLO a partir de
@@ -33,6 +39,11 @@ todas las apps iswc.
 - [runtime](agents/specs/iswc/kit/tools/runtime.md) — /iswc-base:runtime — APIs sin custom element
 - [nueva-vista](agents/specs/iswc/nueva-vista.md) — Crear una vista view/<v>/ en una app ISWC (shell, página aislada, demo, utils y registro). Úsala cuando nace un dominio nuevo de la app.
 - [nuevo-componente](agents/specs/iswc/nuevo-componente.md) — Crear un componente peon-* en una app iswc. Úsala cada vez que nace una pieza visible nueva o se migra una existente al estándar.
+
+## Skills
+
+- [README](agents/skills/README.md) — Las skills son las **recetas del repo**: una por carpeta, con su `SKILL.md` (frontmatter con `name`, `description` y
+- [SKILL](agents/skills/front-peon/SKILL.md) — Recetas para trabajar en el front de Peón en Marcha (web components sobre el kit iswc-base): correr el gate, añadir un componente peon-*, bajar los tipos del API, subir el pin del kit y llevar la app al entregable. Úsala al tocar este repo.
 
 ## Subproyectos
 
@@ -62,10 +73,12 @@ todas las apps iswc.
 
 ## Antes de tocar código
 
-1. [`agents/specs/README.md`](agents/specs/README.md) → [`agents/specs/especificar-what.md`](agents/specs/especificar-what.md).
+1. [`agents/skills/front-peon/SKILL.md`](agents/skills/front-peon/SKILL.md): las recetas del repo (qué hacer y con qué comando).
+2. [`agents/specs/README.md`](agents/specs/README.md) → [`agents/specs/especificar-what.md`](agents/specs/especificar-what.md).
    Componentes del kit disponibles: [`agents/specs/iswc/kit/catalog.md`](agents/specs/iswc/kit/catalog.md) (no reinventes ninguno).
-2. La spec fundación del área (`agents/specs/foundation/NN-*.md`).
-3. La skill de la tarea en [`agents/specs/iswc/`](agents/specs/iswc/README.md) (componente, demo, vista, pin).
+3. La spec fundación del área (`agents/specs/foundation/NN-*.md`).
+4. La skill de la tarea en [`agents/specs/iswc/`](agents/specs/iswc/README.md) (componente, demo, vista, pin).
+5. El procedimiento repetible, si lo hay, en [`agents/runbooks/`](agents/runbooks/README.md) (gate, sync).
 
 ## Comandos
 
@@ -101,6 +114,7 @@ deno task sync:entregable    # solo si existe el par _entregable: gate en verde 
 10. Hecho = `deno task test:all` en verde.
 11. SIN vendor de DER: los controllers de cliente los carga el API (`GET {api}/public-controllers`, el manifiesto y el módulo ES por su URL con hash). El front no los define ni los copia: sin `vendor/der/`, sin cliente propio y sin importar `@Jeff-Aporta/DER`; el token de sesión lo pone el front. El detector de vendor está en el gate (`deno task detectar:vendor`): detalle en [`agents/specs/foundation/80-public-controllers.md`](agents/specs/foundation/80-public-controllers.md).
 12. FORMATO del autor (11-dic-2026): una sentencia por línea; un type por línea (el tipo no se reparte en varias líneas) y `type` en vez de `interface`. Lo comprueba el detector del repo (`agents/herramientas/check-formato.mjs`): `deno task formato` sale con 1 si hay violaciones, y la prueba `tests/gobernanza/formato-codigo.test.ts` lo hace fallar solo (está en el gate).
+13. LA ESTRUCTURA MANDA: `agents/` con sus carpetas (`specs/`, `runbooks/`, `scripts/`, `herramientas/`, `skills/`) y este `AGENTS.md` como índice **sin huérfanos** (cada `.md` del repo enlazado). El estándar: `dsh-agentes/agents/ESTANDAR-AGENTES.md`.
 
 ## Layout
 
@@ -123,9 +137,11 @@ front-peon/
 │   └── utils/build.ts          ← build (+ schemas.ts)
 ├── view/<vista>/               ← index.html, README.md, demo/, components/, utils/
 ├── view/demo/                  ← galería de componentes (manifest.json)
-├── scripts/{build,gate,skills}/
+├── agents/scripts/{build,gate,skills}/
 ├── tests/<area>/*.test.ts      ← pruebas (formato común del kit)
 ├── agents/specs/               ← FOUNDATION, W2H, especificar-what, foundation/, iswc/
+├── agents/runbooks/            ← el CÓMO: el gate completo y el sync al entregable
+├── agents/skills/              ← las recetas del repo (front-peon/SKILL.md)
 ├── agents/herramientas/        ← el detector de formato del autor (check-formato.mjs, codemod-formato.mjs)
 └── dist/cdn/                   ← artefactos del build (se versionan: es lo que se sirve)
 ```

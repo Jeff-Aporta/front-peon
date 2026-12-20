@@ -17,7 +17,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 
-const RAIZ = join(import.meta.dirname, '..');
+const RAIZ = join(import.meta.dirname, '..', '..');
 const API = (process.env.API_BASE ?? 'http://127.0.0.1:8098/api').replace(/\/+$/, '');
 const DESTINO = join(RAIZ, 'src', 'types');
 

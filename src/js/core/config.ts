@@ -54,7 +54,7 @@ export const CAMPANA = {
   lugar: 'Armenia · Quindío',
   lema: 'Nuestra misión es servir, no figurar',
   /**
-   * Foto oficial con el fondo quitado (original en `insumos/`; se regenera con `scripts/assets/recorte-candidato.py`).
+   * Foto oficial con el fondo quitado (original en `insumos/`; se regenera con `agents/scripts/assets/recorte-candidato.py`).
    * `foto`: retrato sin el logotipo (portada y biografía) · `fotoCompleta`: con el logotipo «Fredisney García» y el
    * lema (piezas descargables). `fotoChica`: retrato liviano (360 px de alto) para pantallas angostas.
    */

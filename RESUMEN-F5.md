@@ -27,7 +27,7 @@ Peon deja su chat propio (`peon-chat*`) y consume los componentes `crm-chat-*` d
 - `tests/asistente/errores.test.ts` — Pruebas WHAT: W-ASSI-12
 
 ### Documentación actualizada
-- `specs/foundation/30-asistente-y-plugin.md` — Ya completa con todos los requisitos WHAT, guías HOW WEAK, contratos HOW STRONG, casos borde y pruebas
+- `agents/specs/foundation/30-asistente-y-plugin.md` — Ya completa con todos los requisitos WHAT, guías HOW WEAK, contratos HOW STRONG, casos borde y pruebas
 - `src/js/components/peon/peon-asistente.md` — Documentación del componente anfitrión
 - `src/js/components/peon/peon-asistente.json` — Demo de la galería
 - `view/chat/components/peon-asistente-vps.md` — Documentación de la vista
@@ -83,7 +83,7 @@ deno task test:all
 
 ## Notas técnicas clave
 
-- **SHA del plugin CRM**: `9264cfdd5eef083657167c49c9de7413f8043e54` (commit verde de `front-crm`, 101/101 tests). Se cambia a mano y se anota en `specs/foundation/30-asistente-y-plugin.md` [HS-ASSI-04].
+- **SHA del plugin CRM**: `9264cfdd5eef083657167c49c9de7413f8043e54` (commit verde de `front-crm`, 101/101 tests). Se cambia a mano y se anota en `agents/specs/foundation/30-asistente-y-plugin.md` [HS-ASSI-04].
 
 - **Tags del CRM que se montan**: `crm-chat-conversacion`, `crm-chat-mensaje`, `crm-chat-compositor`, `crm-chat-adjuntos`, `crm-chat-presentador` (vista `cliente` del manifiesto del CRM).
 

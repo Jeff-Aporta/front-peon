@@ -1,5 +1,4 @@
-<<<<<<<< HEAD:view/chat/components/peon-asistente-vps.ts
-// @contexto specs/foundation/30-asistente-y-plugin.md · D:/VPS/specs/ecosistema-plugins-crm.md (F5)
+// @contexto agents/specs/foundation/30-asistente-y-plugin.md · D:/VPS/specs/ecosistema-plugins-crm.md (F5)
 /**
  * <peon-asistente-vps> — la vista «Asistente» (permiso `chat_con_vps`, nace apagada). Solo arma la pestaña y
  * monta el anfitrión del chat `<peon-asistente>` (el mismo del cajón que se abre desde las noticias y desde
@@ -34,6 +33,3 @@ class PeonAsistenteVps extends Componente<VistaProps> {
 }
 
 define(PeonAsistenteVps);
-========
-
->>>>>>>> sync/backup-f9d8e2d:view/chat/components/peon-chat-vps.ts

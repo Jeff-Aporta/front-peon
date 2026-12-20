@@ -8,7 +8,7 @@
 import { spawnSync } from 'node:child_process';
 import process from 'node:process';
 
-const r = spawnSync('deno', ['run', '-A', 'scripts/gate/run-test-all.mjs'], { stdio: 'inherit', shell: process.platform === 'win32' });
+const r = spawnSync('deno', ['run', '-A', 'agents/scripts/gate/run-test-all.mjs'], { stdio: 'inherit', shell: process.platform === 'win32' });
 const code = r.status ?? 1;
 if (code !== 0) console.error(`[sync-protocolo] GATE EN ROJO (rc=${code}): el entregable NO se toca.`);
 process.exit(code);
