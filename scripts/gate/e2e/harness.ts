@@ -44,7 +44,7 @@ const RUTAS_EDGE = [
   '/usr/bin/chromium',
   '/usr/bin/chromium-browser',
 ];
-const rutaEdge = (): string | undefined => {
+const browserPath = (): string | undefined => {
   const pedida = Deno.env.get('E2E_BROWSER');
   if (pedida) return pedida;
   return RUTAS_EDGE.find((r) => { try { return Deno.statSync(r).isFile; } catch { return false; } });
@@ -65,7 +65,7 @@ export type OpcionesAbrir = { /** API a la que debe apuntar el front (`localStor
  */
 export async function abrir(ruta = 'index.html', opciones: OpcionesAbrir = {}) {
   const base = Deno.env.get('E2E_BASE_URL') ?? 'http://127.0.0.1:8851/';
-  const browser = await localBrowser.launch({ headless: Deno.env.get('E2E_HEADLESS') !== 'false', executablePath: rutaEdge() });
+  const browser = await localBrowser.launch({ headless: Deno.env.get('E2E_HEADLESS') !== 'false', executablePath: browserPath() });
   // Stagehand 4.1 exige adjuntar el navegador antes de usar su contexto. Sin modelo: el gate no usa
   // las acciones por IA (eso pagaría y la prueba dejaría de ser determinista).
   const stagehand = await Stagehand.create({
@@ -79,7 +79,7 @@ export async function abrir(ruta = 'index.html', opciones: OpcionesAbrir = {}) {
   // evento no tiene: los errores de consola se perdían y las pruebas «sin errores de consola» pasaban en vacío.
   void page.on('console', (evento) => {
     if (evento.params['type'] !== 'error') return;
-    errores.push(textoConsola(evento.params['args']));
+    errores.push(consoleText(evento.params['args']));
   });
   await page.goto(new URL(ruta, base).href, { waitUntil: 'load' });
   // La app marca `data-app-ready` al terminar el arranque (o a los 6 s por su watchdog).
@@ -153,16 +153,16 @@ export async function redimensionar(page: Pagina, tamano: { ancho: number; alto:
 }
 
 /** El texto de un error de consola: los argumentos del evento CDP, uno por línea. */
-function textoConsola(args: unknown): string {
-  const lista = Array.isArray(args) ? args : [];
-  const partes: string[] = [];
-  for (const bruto of lista) {
+function consoleText(args: unknown): string {
+  const items = Array.isArray(args) ? args : [];
+  const parts: string[] = [];
+  for (const bruto of items) {
     const arg = ArgConsolaSchema.safeParse(bruto);
     if (!arg.success) continue;
-    if (arg.data.value !== undefined) partes.push(String(arg.data.value));
-    else if (arg.data.description) partes.push(arg.data.description);
+    if (arg.data.value !== undefined) parts.push(String(arg.data.value));
+    else if (arg.data.description) parts.push(arg.data.description);
   }
-  return partes.join(' ') || 'error de consola';
+  return parts.join(' ') || 'error de consola';
 }
 
 /** Sondea `cond` en la página hasta que sea verdadera (timeout en ms). */
@@ -238,16 +238,16 @@ export function actuar(page: Pagina, accion: Accion): Promise<{ ok: boolean; tex
     };
     // El texto de un elemento, contando lo de sus sombras y lo que llega por las ranuras.
     const texto = (el: Element): string => {
-      const partes: string[] = [];
+      const parts: string[] = [];
       const recorrer = (nodo: Node): void => {
         // Un nodo de texto suelta: su valor ES texto (así entra el de las ranuras).
         if (nodo.nodeType === 3) {
-          partes.push(nodo.nodeValue ?? '');
+          parts.push(nodo.nodeValue ?? '');
           return;
         }
         for (const hijo of Array.from(nodo.childNodes)) {
           if (hijo.nodeType === 3) {
-            partes.push(hijo.nodeValue ?? '');
+            parts.push(hijo.nodeValue ?? '');
             continue;
           }
           if (!(hijo instanceof Element)) continue;
@@ -263,7 +263,7 @@ export function actuar(page: Pagina, accion: Accion): Promise<{ ok: boolean; tex
       // pinta el kit dentro de su sombra, no como texto propio.
       if (el.shadowRoot) recorrer(el.shadowRoot);
       recorrer(el);
-      return partes.join(' ').replace(/\s+/g, ' ').trim();
+      return parts.join(' ').replace(/\s+/g, ' ').trim();
     };
     // El control que hay que pulsar dentro de un componente del kit (el que lleva el manejador).
     const pulsable = (el: Element): HTMLElement => {

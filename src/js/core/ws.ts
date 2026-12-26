@@ -54,12 +54,12 @@ function crearCliente(opciones: OpcionesCliente): ClienteSocket {
     const espera = Math.min(30000, 500 * 2 ** Math.min(intentos, 6));
     timer = setTimeout(() => {
       timer = undefined;
-      void abrir();
+      void openSocket();
     }, espera);
   };
 
   /** Abre el socket con un pase NUEVO (el anterior era de un solo uso). */
-  const abrir = async (): Promise<void> => {
+  const openSocket = async (): Promise<void> => {
     if (cerrado) return;
     let pase: string | null = null;
     try {
@@ -108,7 +108,7 @@ function crearCliente(opciones: OpcionesCliente): ClienteSocket {
     };
   };
 
-  void abrir();
+  void openSocket();
 
   return {
     alRecibir(tipo, fn) {

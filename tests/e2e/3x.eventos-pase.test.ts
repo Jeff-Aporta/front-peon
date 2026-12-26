@@ -24,7 +24,7 @@ const API = (Deno.env.get('API_BASE') ?? 'http://127.0.0.1:8810/api').replace(/\
 const PAGE = Deno.env.get('E2E_BASE_URL') ?? 'http://127.0.0.1:8851/';
 /** El administrador que siembra la API real. */
 const CEDULA = Deno.env.get('E2E_CEDULA') ?? '1094955981';
-const CLAVE = Deno.env.get('E2E_CLAVE') ?? 'e2e-clave-1234';
+const PASSWORD = Deno.env.get('E2E_CLAVE') ?? 'e2e-clave-1234';
 
 let s: Awaited<ReturnType<typeof abrir>>;
 
@@ -86,10 +86,10 @@ async function canales(): Promise<Canales> {
 /** Espera a que los canales cumplan la condición (la condición corre en el proceso de la prueba). */
 async function esperarCanales(cond: (c: Canales) => boolean, ms = 30_000): Promise<Canales> {
   const fin = Date.now() + ms;
-  let ultimo: Canales = { fuentes: [], sockets: [] };
+  let last: Canales = { fuentes: [], sockets: [] };
   while (Date.now() < fin) {
-    ultimo = await canales();
-    if (cond(ultimo)) return ultimo;
+    last = await canales();
+    if (cond(last)) return last;
     await new Promise((r) => setTimeout(r, 250));
   }
   throw new Error(`3x: no se cumplio la condicion en ${ms} ms`);
@@ -123,7 +123,7 @@ const entrar = async (): Promise<void> => {
   await actuar(s.page, { tipo: 'clic', selector: 'iswc-button.entrar-ancho' });
   await esperarEn(s.page, 'iswc-session-menu[open]');
   await actuar(s.page, { tipo: 'valor', selector: '#username', valor: CEDULA });
-  await actuar(s.page, { tipo: 'valor', selector: '#password', valor: CLAVE });
+  await actuar(s.page, { tipo: 'valor', selector: '#password', valor: PASSWORD });
   await actuar(s.page, { tipo: 'clic', selector: '#btnSubmit' });
   await esperarEn(s.page, 'iswc-session-menu[logged]');
 };
@@ -162,8 +162,8 @@ export default definirPruebas([
       expect('la direccion no lleva la sesion', !/[?&](token|clave|key)=/.test(fuente.url), fuente.url);
       expect('el canal saluda (esta vivo)', (fuente.eventos['hola'] ?? 0) > 0, JSON.stringify(fuente.eventos));
       // El socket (WebSocket) tambien va con pase.
-      const conSocket = await esperarCanales((x) => x.sockets.length > 0, 20_000);
-      const socket = conSocket.sockets[0];
+      const withSocket = await esperarCanales((x) => x.sockets.length > 0, 20_000);
+      const socket = withSocket.sockets[0];
       if (!socket) throw new Error('3x: no hay socket');
       expect('el socket se abre con un pase', paseDe(socket.url) !== null, socket.url);
       expect('la direccion del socket no lleva la sesion', !/[?&](token|clave|key)=/.test(socket.url), socket.url);

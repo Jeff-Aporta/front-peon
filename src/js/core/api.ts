@@ -532,7 +532,7 @@ function engancharTipo(tipo: string): void {
 }
 
 /** Cierra el canal en vivo y deja la cuenta de reintentos a cero. */
-function cerrarFuente(): void {
+function closeSource(): void {
   if (reintentando) clearTimeout(reintentando);
   reintentando = undefined;
   intentos = 0;
@@ -550,7 +550,7 @@ function reintentar(): void {
   const espera = Math.min(30000, 500 * 2 ** Math.min(intentos, 6));
   reintentando = setTimeout(() => {
     reintentando = undefined;
-    void abrir();
+    void openChannel();
   }, espera);
 }
 
@@ -560,7 +560,7 @@ function reintentar(): void {
  * `EventSource` reconecta solo con la MISMA direccion, y un pase ya gastado no vale: por eso, cuando el canal falla,
  * se cierra y se abre otro con un pase nuevo.
  */
-async function abrir(): Promise<void> {
+async function openChannel(): Promise<void> {
   if (abriendo) return;
   const token = sesion.token;
   if (!token) return;
@@ -610,7 +610,7 @@ async function abrir(): Promise<void> {
 
 function conectar(): void {
   if (!sesion.token) return;
-  void abrir();
+  void openChannel();
 }
 
 /** Escucha un tipo de evento en vivo (`registro`, `cambio`, `chat`…). Devuelve la función para soltarlo. */
@@ -631,5 +631,5 @@ window.addEventListener("peon:servidor", () => conectar());
 
 window.addEventListener("peon:sesion", () => {
   if (sesion.token) return conectar();
-  cerrarFuente();
+  closeSource();
 });
