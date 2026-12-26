@@ -8,6 +8,7 @@
  */
 
 import type { PuestoManual, Cliente, DefModulo } from '../consts/schemas.js';
+import { z } from '../base/zod.js';
 
 // ── puesto-manual.ts ──────────────────────────────────────────────────────────
 
@@ -52,7 +53,11 @@ export type Seccion = { id: string; titulo: string; icono: string; texto?: strin
 export type ClienteSocket = { alRecibir(tipo: string, fn: (datos: Record<string, unknown>) => void): () => void; pedir(datos: Record<string, unknown>): void; cerrar(): void; readonly conectado: boolean; };
 
 /** Lo que el cliente necesita para conectar. */
-export type OpcionesCliente = { /** La URL del socket (`ws://` o `wss://`). */ url: string; /** Token de sesion: va en la query porque el navegador no puede mandar cabeceras en un WebSocket. */ token: string; /** Se llama cuando el socket se abre. */ alAbrir?: (() => void) | undefined; /** Se llama cuando se pierde la conexion. */ alCerrar?: (() => void) | undefined; };
+export type OpcionesCliente = { /** La URL del socket (`ws://` o `wss://`). */ url: string; /** Pide un pase de un solo uso: la sesion NO puede ir en la direccion (queda en los registros). */ pase: () => Promise<string | null>; /** Se llama cuando el socket se abre. */ alAbrir?: (() => void) | undefined; /** Se llama cuando se pierde la conexion. */ alCerrar?: (() => void) | undefined; };
+
+/** Lo que responde `POST ws/pase`: el pase de un solo uso y cuanto vale. */
+export const ZPaseSchema = z.object({ pase: z.string(), segundos: z.number() });
+export type Pase = z.infer<typeof ZPaseSchema>;
 
 // ── pestanas.ts ───────────────────────────────────────────────────────────────
 
@@ -99,4 +104,3 @@ export type ModuloApp = typeof import("@peon/peon");
 
 /** El reconocedor de texto (la imagen): recibe la foto y el idioma y devuelve el texto leído. */
 export type Reconocer = (img: File, idioma: string) => Promise<{ data: { text: string } }>;
-

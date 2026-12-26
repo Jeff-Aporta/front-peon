@@ -21,6 +21,7 @@ import type { Usuario, DefModulo } from '../consts/schemas.js';
 import { API_PUBLICA } from "./config.js";
 import { moduloDe, MODULO_APP } from "./controllers.js";
 
+import { ZPaseSchema } from './schemas.js';
 import type { ClienteApp } from './schemas.js';
 
 const CLAVE_TOKEN = "peon:token";
@@ -481,8 +482,36 @@ export function puede(permiso: string): boolean {
 
 let fuente: EventSource | null = null;
 let tokenFuente: string | null = null;
+let baseFuente: string | null = null;
+let intentos = 0;
+let reintentando: ReturnType<typeof setTimeout> | undefined;
+let abriendo = false;
 const oyentes = new Map<string, Set<(datos: unknown) => void>>();
 const enganchados = new WeakMap<EventSource, Set<string>>();
+
+/**
+ * El pase de un solo uso con el que se abre el canal en vivo.
+ *
+ * Ni `EventSource` ni `WebSocket` pueden mandar cabeceras, y una credencial en la direccion acaba en los registros
+ * del proxy y en el historial del navegador: por eso la sesion no viaja en ella. El pase se pide por HTTP con la
+ * sesion en la cabecera y vale una vez y unos segundos; si no se puede pedir, se devuelve `null` (quien llama
+ * reintenta).
+ */
+export async function pedirPase(base: string): Promise<string | null> {
+  const token = sesion.token;
+  if (!token) return null;
+  try {
+    const r = await fetch(`${base}/ws/pase`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!r.ok) return null;
+    const p = ZPaseSchema.safeParse(await r.json());
+    return p.success ? p.data.pase : null;
+  } catch {
+    return null;
+  }
+}
 
 function engancharTipo(tipo: string): void {
   if (!fuente) return;
@@ -502,24 +531,86 @@ function engancharTipo(tipo: string): void {
   );
 }
 
-function conectar(): void {
-  if (!sesion.token) return;
+/** Cierra el canal en vivo y deja la cuenta de reintentos a cero. */
+function cerrarFuente(): void {
+  if (reintentando) clearTimeout(reintentando);
+  reintentando = undefined;
+  intentos = 0;
+  abriendo = false;
+  fuente?.close();
+  fuente = null;
+  tokenFuente = null;
+  baseFuente = null;
+}
+
+/** Vuelve a pedir el canal con la espera creciente (si el servidor no esta, no se le martillea). */
+function reintentar(): void {
+  if (reintentando) return;
+  intentos++;
+  const espera = Math.min(30000, 500 * 2 ** Math.min(intentos, 6));
+  reintentando = setTimeout(() => {
+    reintentando = undefined;
+    void abrir();
+  }, espera);
+}
+
+/**
+ * Abre el canal en vivo con un pase NUEVO (el anterior era de un solo uso).
+ *
+ * `EventSource` reconecta solo con la MISMA direccion, y un pase ya gastado no vale: por eso, cuando el canal falla,
+ * se cierra y se abre otro con un pase nuevo.
+ */
+async function abrir(): Promise<void> {
+  if (abriendo) return;
   const token = sesion.token;
-  // Se espera a que el servidor este elegido: si no, la conexion se abriria contra la direccion relativa
-  // («./api» en la pagina publicada), que no es el API y se queda en un 404.
-  void (async () => {
+  if (!token) return;
+  abriendo = true;
+  try {
+    // Se espera a que el servidor este elegido: si no, la conexion se abriria contra la direccion relativa
+    // («./api» en la pagina publicada), que no es el API y se queda en un 404.
     const base = await elegirServidor();
-    if (!base || token !== sesion.token) return;
-    if (fuente && tokenFuente === token && fuente.url.startsWith(base)) return;
+    if (!base) {
+      // Ningun servidor responde: se reintenta con la espera creciente (no se abre un canal roto).
+      reintentar();
+      return;
+    }
+    if (token !== sesion.token) return;
+    if (fuente && tokenFuente === token && baseFuente === base) return;
+    const pase = await pedirPase(base);
+    if (!pase) {
+      reintentar();
+      return;
+    }
+    if (token !== sesion.token) return;
     fuente?.close();
     fuente = null;
     tokenFuente = token;
-    const s = new EventSource(`${base}/eventos?token=${encodeURIComponent(token)}`);
+    baseFuente = base;
+    const s = new EventSource(`${base}/eventos?pase=${encodeURIComponent(pase)}`);
     fuente = s;
-    // Si el servidor deja de responder, se vuelve a elegir (local → en línea); el evento `peon:servidor` reconecta.
-    s.addEventListener("error", () => void elegirServidor(true));
+    s.addEventListener("open", () => {
+      intentos = 0;
+    });
+    // Si el canal se cae, se cierra (su reconexión automática usaría el pase gastado) y se abre otro con un pase nuevo.
+    s.addEventListener("error", () => {
+      void elegirServidor(true);
+      if (fuente === s) {
+        fuente = null;
+        tokenFuente = null;
+        baseFuente = null;
+      }
+      s.close();
+      reintentar();
+    });
     for (const tipo of oyentes.keys()) engancharTipo(tipo);
-  })();
+  } finally {
+    abriendo = false;
+  }
+}
+
+function conectar(): void {
+  if (!sesion.token) return;
+  void abrir();
 }
 
 /** Escucha un tipo de evento en vivo (`registro`, `cambio`, `chat`…). Devuelve la función para soltarlo. */
@@ -540,7 +631,5 @@ window.addEventListener("peon:servidor", () => conectar());
 
 window.addEventListener("peon:sesion", () => {
   if (sesion.token) return conectar();
-  fuente?.close();
-  fuente = null;
-  tokenFuente = null;
+  cerrarFuente();
 });
