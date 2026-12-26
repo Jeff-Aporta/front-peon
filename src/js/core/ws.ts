@@ -6,14 +6,15 @@
  * Por el socket solo pasan avisos (cambios, notificaciones, el puesto que se acaba de encontrar) y consultas de
  * SOLO LECTURA. Nada que mute datos: eso va por HTTP, con su token y su proteccion.
  *
- * El socket se autentica con el mismo token de sesion que la API (JWT HS256). Si el servidor no acepta el
- * upgrade, la app sigue con el SSE (`api.ts`), que hace lo mismo: el tiempo real nunca se queda cojo.
+ * El socket se autentica con un pase de un solo uso (la sesion no puede ir en la direccion: queda en los registros).
+ * Si el servidor no acepta el upgrade, la app sigue con el SSE (`api.ts`), que hace lo mismo: el tiempo real nunca
+ * se queda cojo.
  *
  * El cliente es de la app: el front no vendoriza el de DER (lo que consume de DER son los controllers que sirve su
  * API, por `GET /api/public-controllers`; ver `core/controllers.ts`).
  */
 import { ZAvisoSchema } from '../consts/schemas.js';
-import { elegirServidor, sesion } from "./api.js";
+import { elegirServidor, pedirPase, sesion } from "./api.js";
 import type { ClienteSocket, OpcionesCliente } from "./schemas.js";
 
 let cliente: ClienteSocket | null = null;
@@ -30,7 +31,7 @@ function urlSocket(base: string): string {
   return url.toString();
 }
 
-/** Conecta (y reconecta) al socket del servidor: el token va en la query. */
+/** Conecta (y reconecta) al socket del servidor: cada conexion pide su pase. */
 function crearCliente(opciones: OpcionesCliente): ClienteSocket {
   const oyentesLocal = new Map<string, Set<(datos: Record<string, unknown>) => void>>();
   let socket: WebSocket | null = null;
@@ -53,13 +54,25 @@ function crearCliente(opciones: OpcionesCliente): ClienteSocket {
     const espera = Math.min(30000, 500 * 2 ** Math.min(intentos, 6));
     timer = setTimeout(() => {
       timer = undefined;
-      conectar();
+      void openSocket();
     }, espera);
   };
 
-  const conectar = (): void => {
+  /** Abre el socket con un pase NUEVO (el anterior era de un solo uso). */
+  const openSocket = async (): Promise<void> => {
     if (cerrado) return;
-    const url = `${opciones.url}${opciones.url.includes("?") ? "&" : "?"}token=${encodeURIComponent(opciones.token)}`;
+    let pase: string | null = null;
+    try {
+      pase = await opciones.pase();
+    } catch {
+      pase = null;
+    }
+    if (cerrado) return;
+    if (!pase) {
+      reintentar();
+      return;
+    }
+    const url = `${opciones.url}${opciones.url.includes("?") ? "&" : "?"}pase=${encodeURIComponent(pase)}`;
     try {
       socket = new WebSocket(url);
     } catch {
@@ -95,7 +108,7 @@ function crearCliente(opciones: OpcionesCliente): ClienteSocket {
     };
   };
 
-  conectar();
+  void openSocket();
 
   return {
     alRecibir(tipo, fn) {
@@ -144,7 +157,8 @@ function conectar(): void {
     if (!base || token !== sesion.token) return;
     const c = crearCliente({
       url: urlSocket(base),
-      token,
+      // El pase se pide en cada conexion (y en cada reconexion): vale una vez y unos segundos.
+      pase: () => pedirPase(base),
       alCerrar: () => {
         // Si se cae, el SSE (api.ts) sigue avisando de los cambios: el tiempo real no se queda mudo.
       },
