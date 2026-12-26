@@ -40,8 +40,28 @@ Por el socket solo pasan **avisos** y **consultas de solo lectura**. Lo que muta
 puesto, escribir en el chat, tocar permisos) va por HTTP, con su token, su permiso y su bitácora.
 
 El front nunca manda una cédula ni un dato sensible por el socket, y el servidor nunca acepta una mutación por
-ahí. El token viaja en la query (el navegador no puede mandar cabeceras en un WebSocket) y es el mismo JWT de la
-sesión.
+ahí.
+
+## 3b. La credencial viaja en un pase, no en la dirección
+
+Ni un `WebSocket` ni un `EventSource` pueden mandar cabeceras, y una credencial en la dirección acaba en los
+registros del proxy y en el historial del navegador. Por eso el canal en vivo se abre con un **pase de un solo
+uso**:
+
+1. El front pide el pase por HTTP (`POST {api}/ws/pase`) con la sesión en la cabecera `Authorization`.
+2. El pase vale una vez y unos segundos; no es la sesión ni se puede convertir en ella.
+3. El canal se abre con `?pase=<pase>`: el socket (`{api}/ws`) y los eventos (`{api}/eventos`).
+4. **Cada conexión pide su pase**: el `EventSource` reconecta solo con la MISMA dirección (y un pase gastado no
+   vale), así que cuando el canal falla se cierra y se abre otro con un pase nuevo.
+
+La sesión **nunca** viaja en la dirección del canal. El servidor sigue aceptando `token=` por compatibilidad
+(`api-peon`), pero los clientes propios usan el pase.
+
+```ts
+// src/js/core/api.ts — el pase del canal de eventos
+const pase = await pedirPase(base);          // POST {base}/ws/pase, con la sesión en la cabecera
+const s = new EventSource(`${base}/eventos?pase=${encodeURIComponent(pase)}`);
+```
 
 ## 4. La búsqueda del puesto, en vivo
 
