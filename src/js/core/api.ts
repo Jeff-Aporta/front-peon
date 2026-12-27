@@ -9,7 +9,7 @@
  *   API tenga dominio con TLS: mientras tanto esa candidata simplemente no está). UNA API FORZADA MANDA: si
  *   `localStorage['peon:api']` está, esa es la primera y no se busca la que publica el VPS (el túnel), para que
  *   las pruebas y la depuración hablen con el API que se quiere y no con el de producción.
- *   Se prueba `OPTIONS {base}/info` (preflight de CORS, sin lógica) a todas a la vez con 1,5 s de límite y se usa la
+ *   Se pide el manifiesto (`GET {base}/public-controllers`) a todas a la vez, con 1,5 s para contestar, y se usa la
  *   primera, en orden de preferencia, que responda; la elegida se recuerda en
  *   `sessionStorage['peon:api-elegida']` y se vuelve a elegir si una llamada falla por red (salvo que la que se
  *   cayó sea la API FORZADA: esa manda y no se cambia, W-GATE-07).
@@ -169,7 +169,7 @@ async function responde(base: string): Promise<boolean> {
   try {
     // El manifiesto del API es lo primero que se pide a cualquier servidor (sin sesión y sin lógica): si responde, está
     // vivo, y queda guardado para el cliente que se arma después.
-    await manifiestoDe(base, AbortSignal.timeout(LIMITE_PRUEBA_MS));
+    await manifiestoDe(base, LIMITE_PRUEBA_MS);
     return true;
   } catch {
     return false;
@@ -177,7 +177,7 @@ async function responde(base: string): Promise<boolean> {
 }
 
 /**
- * Elige el servidor: la primera candidata que responda a `GET /info`. Con `otraVez` descarta la recordada y vuelve a
+ * Elige el servidor: la primera candidata que sirva su manifiesto. Con `otraVez` descarta la recordada y vuelve a
  * probar todas (tras un fallo de red o desde «Reintentar conexión»). Las llamadas simultáneas comparten la prueba.
  */
 export function elegirServidor(otraVez = false): Promise<string | null> {

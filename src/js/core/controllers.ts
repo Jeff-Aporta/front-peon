@@ -28,9 +28,17 @@ export const MODULO_APP = "peon";
 /** El manifiesto ya leído, por API. */
 const manifiestos = new Map<string, Manifiesto>();
 
-/** El manifiesto del API: su versión, su núcleo y sus módulos (se relee en cada arranque). */
-export async function manifiestoDe(api: string, signal?: AbortSignal): Promise<Manifiesto> {
-  const r = await fetch(`${api}/public-controllers`, { headers: { accept: "application/json" }, signal });
+/**
+ * El manifiesto del API: su versión, su núcleo y sus módulos (se relee en cada arranque).
+ *
+ * `limiteMs` es el tiempo para que el servidor CONTESTE, no para bajar el cuerpo: con una red lenta, un servidor vivo
+ * tarda en mandar el manifiesto y no por eso está caído.
+ */
+export async function manifiestoDe(api: string, limiteMs?: number): Promise<Manifiesto> {
+  const corte = new AbortController();
+  const reloj = limiteMs === undefined ? undefined : setTimeout(() => corte.abort(), limiteMs);
+  const r = await fetch(`${api}/public-controllers`, { headers: { accept: "application/json" }, signal: corte.signal })
+    .finally(() => clearTimeout(reloj));
   if (!r.ok) throw new Error(`el API no sirvió el manifiesto (${r.status}): ${api}/public-controllers`);
   const manifiesto = ZManifiestoSchema.parse(await r.json());
   manifiestos.set(api, manifiesto);
