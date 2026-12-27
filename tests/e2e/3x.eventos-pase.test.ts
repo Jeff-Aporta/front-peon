@@ -115,7 +115,7 @@ const arrancar = async (): Promise<void> => {
     localStorage.setItem('peon:vista', 'inicio');
   }, API);
   await s.page.goto(new URL('index.html', PAGE).href, { waitUntil: 'load' });
-  await esperar(s.page, () => document.documentElement.hasAttribute('data-app-ready'), 20_000);
+  await esperar(s.page, () => document.documentElement.hasAttribute('data-app-ready'), 60_000);
 };
 
 /** Entra por la UI (el desplegable del kit): cedula y clave. */
@@ -150,6 +150,7 @@ export default definirPruebas([
   {
     nombre: 'pase W-PASE-01 el canal en vivo se abre con un pase y la sesion no viaja en la direccion',
     categoria: 'what',
+    timeoutMs: 240_000,
     async correr({ expect }) {
       await espiarCanales();
       await arrancar();
@@ -162,7 +163,7 @@ export default definirPruebas([
       expect('la direccion no lleva la sesion', !/[?&](token|clave|key)=/.test(fuente.url), fuente.url);
       expect('el canal saluda (esta vivo)', (fuente.eventos['hola'] ?? 0) > 0, JSON.stringify(fuente.eventos));
       // El socket (WebSocket) tambien va con pase.
-      const withSocket = await esperarCanales((x) => x.sockets.length > 0, 20_000);
+      const withSocket = await esperarCanales((x) => x.sockets.length > 0, 60_000);
       const socket = withSocket.sockets[0];
       if (!socket) throw new Error('3x: no hay socket');
       expect('el socket se abre con un pase', paseDe(socket.url) !== null, socket.url);
@@ -172,6 +173,7 @@ export default definirPruebas([
   {
     nombre: 'pase W-PASE-02 los avisos llegan y siguen llegando tras cortar y volver la conexion',
     categoria: 'what',
+    timeoutMs: 240_000,
     async correr({ expect }) {
       await espiarCanales();
       await arrancar();

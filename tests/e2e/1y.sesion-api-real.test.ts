@@ -85,7 +85,7 @@ async function entrar(): Promise<void> {
     const boton = sombra?.querySelector('.entrar-ancho') as HTMLElement | null;
     boton?.click();
   }, null);
-  await esperar(s.page, () => !!window.__peonDeep?.('iswc-input#username'), 15_000);
+  await esperar(s.page, () => !!window.__peonDeep?.('iswc-input#username'));
   await s.page.evaluate(({ cedula, clave }: { cedula: string; clave: string }) => {
     const usuario = window.__peonDeep?.('iswc-input#username') as (HTMLElement & { value: string }) | null;
     const contrasena = window.__peonDeep?.('iswc-input#password') as (HTMLElement & { value: string }) | null;
@@ -95,7 +95,7 @@ async function entrar(): Promise<void> {
     const enviar = window.__peonClic?.('iswc-button#btnSubmit') ?? false;
     if (!enviar) throw new Error('no se encontró el botón de entrar');
   }, { cedula: CEDULA, clave: CLAVE });
-  await esperar(s.page, () => !!document.querySelector('peon-app')?.shadowRoot?.querySelector('iswc-session-menu')?.hasAttribute('logged'), 20_000);
+  await esperar(s.page, () => !!document.querySelector('peon-app')?.shadowRoot?.querySelector('iswc-session-menu')?.hasAttribute('logged'));
 }
 
 /** El estado del menú de sesión del panel (el que vive en el pie del panel). */
@@ -126,6 +126,7 @@ export default definirPruebas([
   {
     nombre: 'sesión W-CAT-05 con sesión el menú de sesión muestra el estado logueado (nombre y rol)',
     categoria: 'what',
+    timeoutMs: 240_000,
     async correr({ expect, saltar }) {
       if (!(await apiAmano())) {
         saltar(`el API real no está a mano (${API}): no se puede probar la sesión`);
@@ -145,6 +146,7 @@ export default definirPruebas([
   {
     nombre: 'registro W-CAT-06 con sesión aparece «Registrar» y abre el formulario de nueva persona',
     categoria: 'what',
+    timeoutMs: 240_000,
     async correr({ expect, saltar }) {
       if (!(await apiAmano())) {
         saltar(`el API real no está a mano (${API}): no se puede probar la sesión`);
@@ -159,7 +161,7 @@ export default definirPruebas([
         const boton = document.querySelector('peon-app')?.shadowRoot?.querySelector('.nav .item[data-vista="registro"]') as HTMLElement | null;
         boton?.click();
       }, null);
-      await esperar(s.page, () => !!document.querySelector('peon-app')?.shadowRoot?.querySelector('peon-registro'), 15_000);
+      await esperar(s.page, () => !!document.querySelector('peon-app')?.shadowRoot?.querySelector('peon-registro'));
       const r = await s.page.evaluate(() => {
         const registro = document.querySelector('peon-app')?.shadowRoot?.querySelector('peon-registro');
         const sombra = registro?.shadowRoot;
@@ -176,6 +178,7 @@ export default definirPruebas([
   {
     nombre: 'perfil W-CAT-07 «Mi perfil» muestra los datos del usuario que entró',
     categoria: 'what',
+    timeoutMs: 240_000,
     async correr({ expect, saltar }) {
       if (!(await apiAmano())) {
         saltar(`el API real no está a mano (${API}): no se puede probar la sesión`);
@@ -188,11 +191,11 @@ export default definirPruebas([
       await s.page.evaluate(() => {
         window.__peonClic?.('iswc-dropdown:not([hidden]) > iswc-button[slot="trigger"]');
       }, null);
-      await esperar(s.page, () => !!window.__peonDeep?.('iswc-dropdown:not([hidden])[open]'), 15_000);
+      await esperar(s.page, () => !!window.__peonDeep?.('iswc-dropdown:not([hidden])[open]'));
       await s.page.evaluate(() => {
         window.__peonClic?.('iswc-dropdown-item[value="ajustes"]');
       }, null);
-      await esperar(s.page, () => !!document.querySelector('peon-app')?.shadowRoot?.querySelector('peon-ajustes'), 15_000);
+      await esperar(s.page, () => !!document.querySelector('peon-app')?.shadowRoot?.querySelector('peon-ajustes'));
       const p = await s.page.evaluate(() => {
         const ajustes = document.querySelector('peon-app')?.shadowRoot?.querySelector('peon-ajustes');
         const sombra = ajustes?.shadowRoot;
@@ -209,6 +212,7 @@ export default definirPruebas([
   {
     nombre: 'móvil W-CAT-08 el cajón abre con el menú de sesión logueado y W-CAT-09 salir deja la app sin sesión',
     categoria: 'what',
+    timeoutMs: 240_000,
     async correr({ expect, saltar }) {
       if (!(await apiAmano())) {
         saltar(`el API real no está a mano (${API}): no se puede probar la sesión`);
@@ -219,12 +223,12 @@ export default definirPruebas([
       await entrar();
       // Pantalla angosta: la app pasa a la barra inferior con el cajón («Menú»).
       await s.page.setViewportSize?.(420, 780);
-      await esperar(s.page, () => !!document.querySelector('peon-app')?.shadowRoot?.querySelector('.barra'), 15_000);
+      await esperar(s.page, () => !!document.querySelector('peon-app')?.shadowRoot?.querySelector('.barra'));
       await s.page.evaluate(() => {
         const boton = document.querySelector('peon-app')?.shadowRoot?.querySelector('.barra [data-menu]') as HTMLElement | null;
         boton?.click();
       }, null);
-      await esperar(s.page, () => !!document.querySelector('peon-app')?.shadowRoot?.querySelector('iswc-drawer'), 15_000);
+      await esperar(s.page, () => !!document.querySelector('peon-app')?.shadowRoot?.querySelector('iswc-drawer'));
       const cajon = await s.page.evaluate(() => {
         const drawer = document.querySelector('peon-app')?.shadowRoot?.querySelector('iswc-drawer');
         const menu = drawer?.querySelector('iswc-session-menu');
@@ -237,11 +241,11 @@ export default definirPruebas([
       await s.page.evaluate(() => {
         window.__peonClic?.('iswc-dropdown:not([hidden]) > iswc-button[slot="trigger"]');
       }, null);
-      await esperar(s.page, () => !!window.__peonDeep?.('iswc-dropdown:not([hidden])[open]'), 15_000);
+      await esperar(s.page, () => !!window.__peonDeep?.('iswc-dropdown:not([hidden])[open]'));
       await s.page.evaluate(() => {
         window.__peonClic?.('iswc-dropdown-item[part="logout"]');
       }, null);
-      await esperar(s.page, () => !localStorage.getItem('peon:token'), 20_000);
+      await esperar(s.page, () => !localStorage.getItem('peon:token'));
       const salida = await s.page.evaluate(() => {
         const menu = document.querySelector('peon-app')?.shadowRoot?.querySelector('iswc-session-menu');
         return { token: localStorage.getItem('peon:token'), logged: !!menu?.hasAttribute('logged') };

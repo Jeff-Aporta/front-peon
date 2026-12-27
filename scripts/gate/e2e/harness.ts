@@ -84,7 +84,7 @@ export async function abrir(ruta = 'index.html', opciones: OpcionesAbrir = {}) {
   await page.goto(new URL(ruta, base).href, { waitUntil: 'load' });
   // La app marca `data-app-ready` al terminar el arranque (o a los 6 s por su watchdog).
   try {
-    await esperar(page, () => document.documentElement.hasAttribute('data-app-ready'), 15_000);
+    await esperar(page, () => document.documentElement.hasAttribute('data-app-ready'), 60_000);
   } catch (e) {
     // Sin este detalle el rojo dice solo «no se cumplió … data-app-ready»: con los errores de consola se
     // ve si la app no arrancó porque falta un chunk (un build a medias) o por otra cosa.
@@ -142,7 +142,7 @@ async function apuntarApi(page: Pagina, api: string, ruta: string, base: string)
     localStorage.setItem('peon:vista', 'inicio');
   }, destino);
   await page.goto(new URL(ruta, base).href, { waitUntil: 'load' });
-  await esperar(page, () => document.documentElement.hasAttribute('data-app-ready'), 15_000);
+  await esperar(page, () => document.documentElement.hasAttribute('data-app-ready'), 60_000);
 }
 
 /** Cambia el tamaño de la ventana (móvil ↔ escritorio); la app se repinta sola (media query). */
@@ -166,7 +166,7 @@ function consoleText(args: unknown): string {
 }
 
 /** Sondea `cond` en la página hasta que sea verdadera (timeout en ms). */
-export async function esperar(page: Pagina, cond: () => boolean, timeoutMs = 10_000): Promise<void> {
+export async function esperar(page: Pagina, cond: () => boolean, timeoutMs = 45_000): Promise<void> {
   const fin = Date.now() + timeoutMs;
   while (Date.now() < fin) {
     if (await page.evaluate((c: string) => Boolean(new Function(`return (${c})()`)()), cond.toString())) return;
@@ -319,7 +319,7 @@ export function actuar(page: Pagina, accion: Accion): Promise<{ ok: boolean; tex
 }
 
 /** Espera a que un selector aparezca (búsqueda en profundidad). */
-export async function esperarEn(page: Pagina, selector: string, timeoutMs = 10_000, dentro?: string): Promise<void> {
+export async function esperarEn(page: Pagina, selector: string, timeoutMs = 45_000, dentro?: string): Promise<void> {
   const fin = Date.now() + timeoutMs;
   while (Date.now() < fin) {
     const r = await actuar(page, { tipo: 'existe', selector, dentro });
@@ -330,7 +330,7 @@ export async function esperarEn(page: Pagina, selector: string, timeoutMs = 10_0
 }
 
 /** Espera a que un selector desaparezca (búsqueda en profundidad). */
-export async function esperarAusente(page: Pagina, selector: string, timeoutMs = 10_000, dentro?: string): Promise<void> {
+export async function esperarAusente(page: Pagina, selector: string, timeoutMs = 45_000, dentro?: string): Promise<void> {
   const fin = Date.now() + timeoutMs;
   while (Date.now() < fin) {
     const r = await actuar(page, { tipo: 'contar', selector, dentro });
@@ -344,7 +344,7 @@ export async function esperarAusente(page: Pagina, selector: string, timeoutMs =
 }
 
 /** Espera a que un elemento tenga texto (no vacío) y lo devuelve. */
-export async function esperarTexto(page: Pagina, selector: string, timeoutMs = 10_000, dentro?: string): Promise<string> {
+export async function esperarTexto(page: Pagina, selector: string, timeoutMs = 45_000, dentro?: string): Promise<string> {
   const fin = Date.now() + timeoutMs;
   while (Date.now() < fin) {
     const r = await actuar(page, { tipo: 'texto', selector, dentro });

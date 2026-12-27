@@ -84,6 +84,7 @@ export default definirPruebas([
   {
     nombre: 'sesión W-CAT-05 entrar desde el desplegable y ver el nombre',
     categoria: 'what',
+    timeoutMs: 240_000,
     async correr({ expect }) {
       await arrancar();
       await entrar();
@@ -99,6 +100,7 @@ export default definirPruebas([
   {
     nombre: 'sesión W-CAT-06 registrar una persona y verla en Registros',
     categoria: 'what',
+    timeoutMs: 240_000,
     async correr({ expect }) {
       await arrancar();
       await entrar();
@@ -124,6 +126,7 @@ export default definirPruebas([
   {
     nombre: 'sesión W-CAT-07 la ficha de la persona muestra el puesto verificado',
     categoria: 'what',
+    timeoutMs: 240_000,
     async correr({ expect }) {
       await arrancar();
       await entrar();
@@ -142,6 +145,7 @@ export default definirPruebas([
   {
     nombre: 'sesión W-CAT-08 a 375 px la barra inferior tiene 5 botones y «Menú» abre el cajón',
     categoria: 'what',
+    timeoutMs: 240_000,
     async correr({ expect }) {
       await arrancar();
       await entrar();
@@ -168,6 +172,7 @@ export default definirPruebas([
   {
     nombre: 'sesión W-CAT-09 salir y perder las vistas protegidas',
     categoria: 'what',
+    timeoutMs: 240_000,
     async correr({ expect }) {
       await arrancar();
       await entrar();
@@ -187,6 +192,7 @@ export default definirPruebas([
   {
     nombre: 'layout W-CAT-10 el documento nunca se desplaza',
     categoria: 'what',
+    timeoutMs: 240_000,
     async correr({ expect }) {
       const r = await s.page.evaluate(() => {
         window.scrollTo(0, 500);

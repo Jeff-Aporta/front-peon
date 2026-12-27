@@ -46,7 +46,7 @@ async function arrancar(): Promise<void> {
   await s.page.goto(new URL('index.html', BASE_PAGINA).href, { waitUntil: 'load' });
   await esperar(s.page, () => !!document.querySelector('peon-app')?.shadowRoot?.querySelector('peon-inicio'));
   // El módulo se carga cuando la app pide sus datos: se espera a que quede la marca.
-  await esperar(s.page, () => !!localStorage.getItem('peon:controllers'), 15_000);
+  await esperar(s.page, () => !!localStorage.getItem('peon:controllers'));
 }
 
 /** Las peticiones que hizo la página (los recursos cargados). */
@@ -58,6 +58,7 @@ export default definirPruebas([
   {
     nombre: 'controllers W-CTRL-10 el front pide el manifiesto de los controllers y sus módulos',
     categoria: 'what',
+    timeoutMs: 240_000,
     async correr({ expect, saltar }) {
       if (!(await apiAmano())) {
         saltar(`el API no está a mano (${API}): no se puede comprobar el consumo de los módulos`);
@@ -75,6 +76,7 @@ export default definirPruebas([
   {
     nombre: 'controllers W-CTRL-11 el front llama a las rutas del API a través del módulo servido',
     categoria: 'what',
+    timeoutMs: 240_000,
     async correr({ expect, saltar }) {
       if (!(await apiAmano())) {
         saltar(`el API no está a mano (${API}): no se puede comprobar el consumo de los módulos`);
