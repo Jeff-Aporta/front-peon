@@ -9,9 +9,10 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, html } from '../../../src/js/base/componente.js';
-import type { VistaProps, FichaMiembro, Miembro } from '../../../src/js/consts/schemas.js';
+import type { VistaProps } from '../../../src/js/consts/schemas.js';
+import type { FichaMiembro, Miembro } from '../../../src/js/core/schemas.js';
 
-import { api } from '../../../src/js/core/api.js';
+import { llamar } from '../../../src/js/core/api.js';
 import { ROLES, fecha } from '../../../src/js/core/catalogos.js';
 import { grupoPestanas } from '../../../src/js/core/pestanas.js';
 import { estadoPuesto, tarjetaPuesto, textoError } from '../../../src/js/core/ui.js';
@@ -90,7 +91,7 @@ class PeonMiembros extends Componente<VistaProps> {
       </div>
       ${lienzo}
     `);
-    const cargar = () => void api<Nodo[]>('GET', 'miembros/arbol').then((ns) => {
+    const cargar = () => void llamar((ops) => ops['peon.miembros.arbol']()).then((ns) => {
       ids = ns.filter((n) => n.creados > 0).map((n) => n.id);
       const raiz = ns.find((n) => n.parent === null);
       resumen.textContent = `${ns.length} miembro(s) desde ${raiz?.name ?? 'la raíz'}. Toca un nodo para ver su ficha; usa los botones de cada nodo para abrir o cerrar su rama.`;
@@ -112,7 +113,7 @@ class PeonMiembros extends Componente<VistaProps> {
     this.#ficha = null;
     this.props = {};
     try {
-      this.#ficha = await api<FichaMiembro>('GET', `miembros/${encodeURIComponent(ref)}`);
+      this.#ficha = await llamar((ops) => ops['peon.miembros.ver'](undefined, { ref }));
     } catch (e) {
       this.#abriendo = '';
       this.#ficha = null;
@@ -141,7 +142,7 @@ class PeonMiembros extends Componente<VistaProps> {
       ${lista}
     `);
     lista.append(html`<iswc-empty-state estado="cargando"></iswc-empty-state>`);
-    const cargar = () => void api<Miembro[]>('GET', 'miembros').then((ms) => {
+    const cargar = () => void llamar((ops) => ops['peon.miembros.listar']()).then((ms) => {
       this.#miembros = ms;
       pintar(String((caja.querySelector('iswc-input') as (HTMLElement & { value?: string }) | null)?.value ?? ''));
     }).catch((e) => lista.replaceChildren(html`<iswc-callout color="danger">${textoError(e)}</iswc-callout>`));
@@ -155,9 +156,10 @@ class PeonMiembros extends Componente<VistaProps> {
     caja.className = 'caja';
     if (t === 'votacion') {
       caja.append(tarjetaPuesto({ estado: m.puestoEstado as 'verificado', puesto: m.puesto, mesa: m.mesa, desdeCache: false, aviso: m.puesto ? null : 'Su puesto aún no se ha verificado.', captcha: null }));
-      if (m.ubicacion) {
-        caja.append(html`<dl class="datos"><dt>Ubicación</dt><dd>${m.ubicacion.lat.toFixed(5)}, ${m.ubicacion.lon.toFixed(5)}</dd><dt>Municipio</dt><dd>${m.ubicacion.municipio}</dd></dl>
-          <a class="mapa" href=${`https://www.openstreetmap.org/?mlat=${m.ubicacion.lat}&mlon=${m.ubicacion.lon}#map=17/${m.ubicacion.lat}/${m.ubicacion.lon}`} target="_blank" rel="noopener noreferrer"><iswc-icon icon="mdi:map-outline"></iswc-icon> Ver en el mapa</a>`);
+      const u = m.ubicacion;
+      if (u && u.lat !== null && u.lon !== null) {
+        caja.append(html`<dl class="datos"><dt>Ubicación</dt><dd>${u.lat.toFixed(5)}, ${u.lon.toFixed(5)}</dd><dt>Municipio</dt><dd>${u.municipio}</dd></dl>
+          <a class="mapa" href=${`https://www.openstreetmap.org/?mlat=${u.lat}&mlon=${u.lon}#map=17/${u.lat}/${u.lon}`} target="_blank" rel="noopener noreferrer"><iswc-icon icon="mdi:map-outline"></iswc-icon> Ver en el mapa</a>`);
       }
       return caja;
     }

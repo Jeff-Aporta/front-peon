@@ -7,7 +7,7 @@
  * están los del núcleo: los bloques que monta la UI, las piezas de red, el socket y los ayudantes.
  */
 
-import type { PuestoManual, Cliente, DefModulo } from '../consts/schemas.js';
+import type { PuestoManual, Cliente } from '../consts/schemas.js';
 import { z } from '../base/zod.js';
 
 // ── puesto-manual.ts ──────────────────────────────────────────────────────────
@@ -55,10 +55,6 @@ export type ClienteSocket = { alRecibir(tipo: string, fn: (datos: Record<string,
 /** Lo que el cliente necesita para conectar. */
 export type OpcionesCliente = { /** La URL del socket (`ws://` o `wss://`). */ url: string; /** Pide un pase de un solo uso: la sesion NO puede ir en la direccion (queda en los registros). */ pase: () => Promise<string | null>; /** Se llama cuando el socket se abre. */ alAbrir?: (() => void) | undefined; /** Se llama cuando se pierde la conexion. */ alCerrar?: (() => void) | undefined; };
 
-/** Lo que responde `POST ws/pase`: el pase de un solo uso y cuanto vale. */
-export const ZPaseSchema = z.object({ pase: z.string(), segundos: z.number() });
-export type Pase = z.infer<typeof ZPaseSchema>;
-
 // ── pestanas.ts ───────────────────────────────────────────────────────────────
 
 /** La fábrica de una pestaña: recibe el nombre y devuelve el nodo que la pinta. */
@@ -71,8 +67,14 @@ export type Fragmento = { indice: string; formato: 'md' | 'html'; contenido: str
 
 // ── api.ts ────────────────────────────────────────────────────────────────────
 
-/** El cliente del módulo de la app y las rutas que publica (el módulo servido por el API). */
-export type ClienteApp = { cliente: Cliente; def: DefModulo };
+/** Las operaciones tipadas del API: lo único con lo que el front le habla (salen del `.d.ts` que publica). */
+export type Ops = Cliente['ops'];
+
+/** Lo que una operación del API recibe (sin las llaves de la ruta). */
+export type EntradaDe<K extends keyof Ops> = NonNullable<Parameters<Ops[K]>[0]>;
+
+/** Lo que una operación del API devuelve. */
+export type SalidaDe<K extends keyof Ops> = Awaited<ReturnType<Ops[K]>>;
 
 // ── md.ts ─────────────────────────────────────────────────────────────────────
 
@@ -81,14 +83,26 @@ export type Hidratacion = { cancelar(): void };
 
 // ── social.ts ─────────────────────────────────────────────────────────────────
 
+/** Un miembro del equipo, como lo lista el API. */
+export type Miembro = SalidaDe<'peon.miembros.listar'>[number];
+
+/** La ficha de un miembro, como la da el API. */
+export type FichaMiembro = SalidaDe<'peon.miembros.ver'>;
+
+/** Un perfil de la administración de cuentas, como lo lista el API. */
+export type PerfilAdmin = SalidaDe<'peon.perfiles.listar'>[number];
+
+/** El espacio donde se reacciona y se comenta: una noticia o un comentario. */
+export type EspacioSocial = EntradaDe<'peon.comentarios.listar'>['espacio'];
+
 /** El resumen de reacciones de un comentario. */
-export type ResumenReacciones = { total: number; porReaccion: Record<string, number>; mia: string | null };
+export type ResumenReacciones = SalidaDe<'peon.reacciones.reaccionar'>;
 
 /** Un comentario de la red social de la app. */
-export type Comentario = { indice: string; texto: string; creado: string | null; editado: boolean; autor: { ref: string | null; nombre: string; rol: string }; mio: boolean; respuestas: number; reacciones: ResumenReacciones };
+export type Comentario = SalidaDe<'peon.comentarios.crear'>;
 
 /** Una página de comentarios. */
-export type PaginaComentarios = { total: number; page: number; hayMas: boolean; comentarios: Comentario[] };
+export type PaginaComentarios = SalidaDe<'peon.comentarios.listar'>;
 
 // ── voz.ts ────────────────────────────────────────────────────────────────────
 

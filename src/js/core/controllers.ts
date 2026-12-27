@@ -29,8 +29,8 @@ export const MODULO_APP = "peon";
 const manifiestos = new Map<string, Manifiesto>();
 
 /** El manifiesto del API: su versión, su núcleo y sus módulos (se relee en cada arranque). */
-export async function manifiestoDe(api: string): Promise<Manifiesto> {
-  const r = await fetch(`${api}/public-controllers`, { headers: { accept: "application/json" } });
+export async function manifiestoDe(api: string, signal?: AbortSignal): Promise<Manifiesto> {
+  const r = await fetch(`${api}/public-controllers`, { headers: { accept: "application/json" }, signal });
   if (!r.ok) throw new Error(`el API no sirvió el manifiesto (${r.status}): ${api}/public-controllers`);
   const manifiesto = ZManifiestoSchema.parse(await r.json());
   manifiestos.set(api, manifiesto);

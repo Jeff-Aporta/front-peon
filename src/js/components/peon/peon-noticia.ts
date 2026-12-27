@@ -15,7 +15,7 @@ import css from 'iswc:css';
 import { Componente, avisar, html } from '../../base/componente.js';
 import type { PeonNoticiaProps, Noticia, NoticiaFila } from '../../consts/schemas.js';
 
-import { api, puede } from '../../core/api.js';
+import { llamar, puede } from '../../core/api.js';
 import { tiempoNoticia } from '../../core/noticias.js';
 import { bloqueSocial } from '../../core/social.js';
 import { CATEGORIAS_NOTICIA, fecha } from '../../core/catalogos.js';
@@ -72,11 +72,12 @@ class PeonNoticia extends Componente<PeonNoticiaProps> {
   async #cargar(): Promise<Noticia | null> {
     let id = this.props.id;
     if (!id && this.props.categoria) {
-      const lista = await api<NoticiaFila[]>('GET', `noticias?categoria=${encodeURIComponent(this.props.categoria)}&limite=1`);
+      const categoria = this.props.categoria;
+      const lista = await llamar((ops) => ops['peon.noticias.listar']({ categoria, limite: 1 }), { respaldo: `noticias.listar:${categoria}:1` });
       id = lista[0]?.id ?? 0;
     }
     if (!id) return null;
-    return api<Noticia>('GET', `noticias/${id}`);
+    return llamar((ops) => ops['peon.noticias.ver'](undefined, { id: String(id) }), { respaldo: `noticias.ver:${id}` });
   }
 
   async #guardar(cambios: Partial<Noticia>, boton?: HTMLElement): Promise<void> {
@@ -84,7 +85,7 @@ class PeonNoticia extends Componente<PeonNoticiaProps> {
     if (!n) return;
     boton?.setAttribute('loading', '');
     try {
-      this.#noticia = await api<Noticia>('PUT', `noticias/${n.id}`, cambios);
+      this.#noticia = await llamar((ops) => ops['peon.noticias.editar'](cambios, { id: String(n.id) }));
       this.#editando = false;
       avisar(cambios.estado === 'publicada' ? 'Publicada: les llega a todos en la campana' : 'Guardado', 'success');
       this.props = {};
@@ -99,7 +100,7 @@ class PeonNoticia extends Componente<PeonNoticiaProps> {
     const n = this.#noticia;
     if (!n) return;
     try {
-      await api('DELETE', `noticias/${n.id}`);
+      await llamar((ops) => ops['peon.noticias.archivar'](undefined, { id: String(n.id) }));
       avisar('Archivada (no se borra: queda en la bitácora)', 'success');
       this.#noticia = null;
       this.closest('iswc-drawer')?.removeAttribute('open');

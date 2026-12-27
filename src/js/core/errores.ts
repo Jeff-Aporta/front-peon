@@ -13,7 +13,7 @@
  */
 import { ReporteErrorSchema } from '../consts/schemas.js';
 import type { ReporteError } from '../consts/schemas.js';
-import { api, sesion } from './api.js';
+import { llamar, sesion } from './api.js';
 
 /**
  * Reporta un error de la app. Devuelve el id del reporte o `null` si no se pudo mandar (la app avisa).
@@ -25,7 +25,7 @@ export async function reportarError(datos: ReporteError): Promise<number | null>
   const d = ReporteErrorSchema.parse(datos);
   if (!d.descripcion.trim()) return null;
   try {
-    const r = await api<{ ierror?: number }>('POST', 'errores/reportar', {
+    const r = await llamar((ops) => ops['peon.errores.reportar']({
       ...d,
       titulo: d.titulo ?? 'Error en el chat del asistente',
       severidad: d.severidad ?? 'media',
@@ -36,8 +36,8 @@ export async function reportarError(datos: ReporteError): Promise<number | null>
         usuario: sesion.usuario?.cedula ?? null,
         agente: navigator.userAgent.slice(0, 160),
       },
-    });
-    return typeof r?.ierror === 'number' ? r.ierror : null;
+    }));
+    return r.ierror;
   } catch {
     return null;
   }

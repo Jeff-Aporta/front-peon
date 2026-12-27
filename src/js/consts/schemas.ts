@@ -85,10 +85,7 @@ export const PuestoEncontradoSchema = z.object({
 });
 export type PuestoEncontrado = z.infer<typeof PuestoEncontradoSchema>;
 export type PersonaFila = { ref: string; cedula: string | null; cedula_visible: string; completo: boolean; nombres: string; apellidos: string; celular: string | null; email: string | null; direccion: string | null; municipio: string | null; barrio: string | null; puesto: string | null; puesto_codigo: string | null; mesa: string | null; puesto_estado: 'verificado' | 'pendiente' | 'error'; consentimiento: boolean; registrado_por_nombre: string; creado: string; actualizado: string | null; puestoDetalle?: Puesto | null };
-export type Miembro = { ref: string; cedula: string | null; cedula_visible: string; nombre: string; whatsapp: string | null; rol: string; activo: boolean; clave_temporal: boolean; creado: string; ultimo_ingreso: string | null; liderNombre: string | null; registros: number };
 export type Actividad = { id: number; accion: string; texto: string; creado: string; ip: string | null; agente: string | null };
-export type FichaMiembro = Miembro & { puesto: Puesto | null; mesa: string | null; puestoEstado: string; ubicacion: { lat: number; lon: number; municipio: string } | null; equipo: { ref: string; nombre: string; rol: string; registros: number }[]; actividad: Actividad[] };
-export type PerfilAdmin = Miembro & { lider: string | null; permisos: Record<string, boolean>; creado_por: string | null; mensajeDisponible: boolean };
 export type Catalogo = { permisos: { clave: string; texto: string }[]; roles: { clave: string; nombre: string; alcance: string; escribe: boolean }[] };
 
 /** Noticias y páginas de la campaña (`GET /api/noticias`): Markdown con HTML y componentes iswc-*. */
@@ -211,19 +208,6 @@ export type { Cliente, ConfigCliente, Controller };
 
 /** La configuración con la que el front conecta con un módulo: la base del API y el token de sesión. */
 export type ConfigModulo = Pick<ConfigCliente, 'baseUrl' | 'token'>;
-
-/** Una ruta del módulo que sirve el API: su método y su camino (con `{llave}` en los parámetros). */
-export const ZRutaModuloSchema = z.object({
-  method: z.string(),
-  path: z.string(),
-});
-
-/** La definición del módulo que sirve el API: sus rutas (y lo que venga, sin estorbar). */
-export const ZDefModuloSchema = z.looseObject({
-  name: z.string(),
-  irregularPaths: z.record(z.string(), ZRutaModuloSchema).optional(),
-});
-export type DefModulo = z.infer<typeof ZDefModuloSchema>;
 
 /** Un módulo del manifiesto: su nombre y su URL (con el hash del contenido: la URL ES la versión). */
 export const ZModuloManifiestoSchema = z.object({

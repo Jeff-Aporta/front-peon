@@ -10,7 +10,7 @@ import css from 'iswc:css';
 import { Componente, avisar, html } from '../../base/componente.js';
 import type { PeonFichaPersonaProps, PersonaFila, ResultadoPuesto } from '../../consts/schemas.js';
 
-import { api, sesion } from '../../core/api.js';
+import { llamar, sesion } from '../../core/api.js';
 import { fecha } from '../../core/catalogos.js';
 import { grupoPestanas } from '../../core/pestanas.js';
 import { bloquePuestoManual } from '../../core/puesto-manual.js';
@@ -53,7 +53,7 @@ class PeonFichaPersona extends Componente<PeonFichaPersonaProps> {
   async #cargar(ref: string): Promise<void> {
     this.#cargando = ref;
     try {
-      this.#persona = await api<PersonaFila>('GET', `personas/${encodeURIComponent(ref)}`);
+      this.#persona = await llamar((ops) => ops['peon.personas.ver'](undefined, { ref }));
     } catch (e) {
       avisar(textoError(e), 'danger');
       this.props = { abierta: false };
@@ -71,7 +71,7 @@ class PeonFichaPersona extends Componente<PeonFichaPersonaProps> {
     const cambios: Record<string, string> = {};
     for (const c of ['nombres', 'apellidos', 'municipio', 'barrio', ...(p.completo ? ['celular', 'email', 'direccion'] : [])]) cambios[c] = valor(caja, c);
     try {
-      await api('PUT', `personas/${p.ref}`, cambios);
+      await llamar((ops) => ops['peon.personas.editar'](cambios, { ref: p.ref }));
       avisar('Cambios guardados.', 'success');
       await this.#cargar(p.ref);
     } catch (e) {
@@ -117,7 +117,7 @@ class PeonFichaPersona extends Componente<PeonFichaPersonaProps> {
 
   async #eliminar(p: PersonaFila): Promise<void> {
     try {
-      await api('DELETE', `personas/${p.ref}`);
+      await llamar((ops) => ops['peon.personas.archivar'](undefined, { ref: p.ref }));
       avisar('Registro eliminado (archivado).', 'success');
       this.#cerrar();
     } catch (e) {
@@ -144,7 +144,7 @@ class PeonFichaPersona extends Componente<PeonFichaPersonaProps> {
       b.setAttribute('loading', '');
       try {
         // El API acepta las dos formas: si llega `puestoCodigo`, el puesto se toma del catálogo (queda verificado).
-        const n = await api<ResultadoPuesto>('POST', `personas/${p.ref}/puesto`, { puestoManual: d, puestoCodigo: codigo });
+        const n = await llamar((ops) => ops['peon.personas.guardarPuesto']({ ...(d ? { puestoManual: d } : {}), puestoCodigo: codigo }, { ref: p.ref }));
         tarjeta.replaceChildren(tarjetaPuesto(n));
         manual.nodo.hidden = true;
         avisar('Puesto guardado y verificado.', 'success');
@@ -169,7 +169,7 @@ class PeonFichaPersona extends Componente<PeonFichaPersonaProps> {
           try {
             // Actualiza **este** registro y solo este: va a la página oficial ahora mismo (sin caché) y guarda
             // lo que la página diga. Si la página no dice nada, no se inventa nada y no se borra lo que había.
-            const n = await api<ResultadoPuesto>('POST', `personas/${p.ref}/puesto/actualizar`);
+            const n = await llamar((ops) => ops['peon.personas.verificar'](undefined, { ref: p.ref }));
             tarjeta.replaceChildren(tarjetaPuesto(n));
             if (n.estado === 'verificado') {
               // Se actualiza **en el sitio** (sin recargar la ficha entera, para no perder la pestaña).
@@ -203,7 +203,7 @@ class PeonFichaPersona extends Componente<PeonFichaPersonaProps> {
     const caja = document.createElement('div');
     caja.className = 'caja';
     caja.append(html`<iswc-empty-state estado="cargando"></iswc-empty-state>`);
-    void api<Evento[]>('GET', `personas/${p.ref}/bitacora`).then((ev) => {
+    void llamar((ops) => ops['peon.personas.bitacora'](undefined, { ref: p.ref })).then((ev) => {
       caja.replaceChildren(ev.length
         ? html`<ol class="linea">${ev.map((e) => html`<li><strong>${ACCIONES[e.accion] ?? e.accion}</strong><span>${e.actor} · ${fecha(e.creado)}</span></li>`)}</ol>`
         : html`<iswc-empty-state icono="mdi:clipboard-text-outline" titulo="Sin movimientos"></iswc-empty-state>`);

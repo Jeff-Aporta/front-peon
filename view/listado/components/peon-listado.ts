@@ -9,7 +9,7 @@ import css from 'iswc:css';
 import { Componente, html } from '../../../src/js/base/componente.js';
 import type { VistaProps, PersonaFila, Puesto } from '../../../src/js/consts/schemas.js';
 
-import { api } from '../../../src/js/core/api.js';
+import { llamar } from '../../../src/js/core/api.js';
 import { ESTADOS, fecha } from '../../../src/js/core/catalogos.js';
 import { grupoPestanas } from '../../../src/js/core/pestanas.js';
 import { abrirFicha, textoError, valor } from '../../../src/js/core/ui.js';
@@ -68,18 +68,18 @@ class PeonListado extends Componente<VistaProps> {
     const info = document.createElement('p');
     info.className = 'nota';
     const cargar = async () => {
-      const q = new URLSearchParams();
       const buscar = valor(caja, 'q');
-      if (buscar) q.set('q', buscar);
       const municipio = valor(caja, 'municipio');
-      if (municipio) q.set('municipio', municipio);
       const puesto = valor(caja, 'puesto');
-      if (puesto) q.set('puesto', puesto);
       const estado = soloPendientes ? 'pendiente' : valor(caja, 'estado');
-      if (estado) q.set('estado', estado);
       grid.setAttribute('loading', '');
       try {
-        const filas = await api<PersonaFila[]>('GET', `personas?${q}`);
+        const filas = await llamar((ops) => ops['peon.personas.listar']({
+          ...(buscar ? { q: buscar } : {}),
+          ...(municipio ? { municipio } : {}),
+          ...(puesto ? { puesto } : {}),
+          ...(estado ? { estado } : {}),
+        }));
         grid.rows = filas.map((p) => ({
           id: p.ref,
           nombre: `${p.nombres} ${p.apellidos}`,
@@ -127,7 +127,7 @@ class PeonListado extends Componente<VistaProps> {
       root.append(grupoPestanas('listado', props.pestana, (p) => this.#tabla(p === 'pendientes')));
     };
     if (this.#puestos.length) return montar();
-    void api<Puesto[]>('GET', 'puestos').then((p) => {
+    void llamar((ops) => ops['peon.puestos.buscar']()).then((p) => {
       this.#puestos = p;
     }).catch(() => null).finally(montar);
   }

@@ -8,6 +8,7 @@
  * (`POST /api/notificaciones/suscribir`); se activa cuando haya claves VAPID y service worker (HANDOFF).
  */
 import type { Notificacion } from '../consts/schemas.js';
+import { llamar } from './api.js';
 
 const TITULO = document.title.replace(/^\(\d+\+?\)\s*/, '') || 'Peón en Marcha';
 let vistos: Set<string> | null = null;
@@ -63,19 +64,19 @@ function bytesDe(b64u: string): Uint8Array {
 /**
  * Push con la app CERRADA (Web Push): si el permiso está dado y la API tiene VAPID, registra `sw.js` y guarda la
  * suscripción de este navegador (`POST notificaciones/suscribir`). Silencioso: si algo falta, no hace nada.
- * `pedir(metodo, ruta, cuerpo)` es el cliente de la API (se inyecta para no acoplar este módulo a la sesión).
  */
-export async function suscribirPush(pedir: <T>(metodo: string, ruta: string, cuerpo?: unknown) => Promise<T>): Promise<boolean> {
+export async function suscribirPush(): Promise<boolean> {
   if (permisoAvisos() !== 'granted' || !('serviceWorker' in navigator) || typeof PushManager === 'undefined') return false;
   try {
-    const info = await pedir<{ activo: boolean; vapidPublica: string | null }>('GET', 'notificaciones/push');
+    const info = await llamar((ops) => ops['peon.notificaciones.pushEstado']());
     if (!info.activo || !info.vapidPublica) return false;
     const reg = await navigator.serviceWorker.register('./sw.js');
     await navigator.serviceWorker.ready;
     const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytesDe(info.vapidPublica) as BufferSource }));
     const j = sub.toJSON() as { endpoint?: string; keys?: Record<string, string> };
-    if (!j.endpoint) return false;
-    await pedir('POST', 'notificaciones/suscribir', { canal: 'webpush', endpoint: j.endpoint, claves: j.keys ?? null });
+    const endpoint = j.endpoint;
+    if (!endpoint) return false;
+    await llamar((ops) => ops['peon.notificaciones.suscribir']({ canal: 'webpush', endpoint, claves: j.keys ?? null }));
     return true;
   } catch {
     return false;

@@ -15,7 +15,7 @@ import css from 'iswc:css';
 import { Componente, avisar, html } from '../../base/componente.js';
 import type { PeonCampanaProps, Bandeja, Notificacion } from '../../consts/schemas.js';
 
-import { api, sesion } from '../../core/api.js';
+import { llamar, sesion } from '../../core/api.js';
 import { haceCuanto, iniciales } from '../../core/catalogos.js';
 import { avisarNuevas, escucharIrDesdePush, pedirPermisoAvisos, permisoAvisos, suscribirPush, tituloConContador } from '../../core/avisos-navegador.js';
 import { irEnlace, textoError } from '../../core/ui.js';
@@ -73,7 +73,7 @@ class PeonCampana extends Componente<PeonCampanaProps> {
 
   async #cargar(): Promise<void> {
     try {
-      this.#bandeja = await api<Bandeja>('GET', 'notificaciones?limite=40');
+      this.#bandeja = await llamar((ops) => ops['peon.notificaciones.bandeja']({ limite: 40 }));
     } catch {
       return;
     }
@@ -84,7 +84,7 @@ class PeonCampana extends Componente<PeonCampanaProps> {
       if (!pushListo) {
         pushListo = true;
         escucharIrDesdePush((enlace) => irEnlace(enlace));
-        void suscribirPush(api);
+        void suscribirPush();
       }
       tituloConContador(this.#bandeja.noLeidas);
       avisarNuevas(this.#bandeja.items, (n) => this.#seguir(n));
@@ -107,7 +107,7 @@ class PeonCampana extends Componente<PeonCampanaProps> {
 
   async #leer(ids: string[] | 'todas'): Promise<void> {
     try {
-      const r = await api<{ noLeidas: number }>('POST', 'notificaciones/leer', ids === 'todas' ? { todas: true } : { ids });
+      const r = await llamar((ops) => ops['peon.notificaciones.leer'](ids === 'todas' ? { todas: true } : { ids }));
       const ahora = new Date().toISOString();
       this.#bandeja = { noLeidas: r.noLeidas, items: this.#bandeja.items.map((x) => (ids === 'todas' || ids.includes(x.id) ? { ...x, leida: x.leida ?? ahora } : x)) };
       tituloConContador(r.noLeidas);
@@ -165,7 +165,7 @@ class PeonCampana extends Componente<PeonCampanaProps> {
 
   async #activarAvisos(): Promise<void> {
     const r = await pedirPermisoAvisos();
-    const push = r === 'granted' ? await suscribirPush(api) : false;
+    const push = r === 'granted' ? await suscribirPush() : false;
     avisar(r === 'granted' ? (push ? 'Listo: te avisaremos aunque cierres la app' : 'Listo: te avisaremos en este navegador') : r === 'denied' ? 'El navegador bloqueó los avisos (puedes cambiarlo en el candado de la barra de direcciones)' : 'Avisos sin activar', r === 'granted' ? 'success' : 'warning');
     this.#pintarLista();
   }

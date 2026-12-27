@@ -29,7 +29,7 @@ import type { PeonAsistenteProps } from '../../consts/schemas.js';
 import { ChatSchema, EnvioChatCrmSchema, EnvioChatSchema, HiloSchema, LineaSchema } from '../../consts/schemas.js';
 import type { Adjunto, Hilo, Linea, MensajeCrm, Pendiente, Widget } from '../../consts/schemas.js';
 import type { ContextoChat } from '../../consts/schemas.js';
-import { api, baseApi, escuchar, puede, sesion } from '../../core/api.js';
+import { escuchar, llamar, puede, sesion } from '../../core/api.js';
 import { HERRAMIENTAS_CHAT, fecha } from '../../core/catalogos.js';
 import { URL_REGISTRADURIA } from '../../core/config.js';
 import { reportarError } from '../../core/errores.js';
@@ -68,9 +68,11 @@ function aDataUrl(b: Blob): Promise<string> {
 
 /** Baja un adjunto con la sesión (cabecera Bearer, nunca el token en la URL). */
 async function blobAdjunto(a: Adjunto): Promise<Blob> {
-  const r = await fetch(`${baseApi()}/chat/adjuntos/${a.id}`, { headers: { authorization: `Bearer ${sesion.token ?? ''}` } });
-  if (!r.ok) throw new Error('No se pudo abrir el archivo');
-  return await r.blob();
+  try {
+    return await llamar((ops) => ops['peon.chat.adjunto'].bajar(undefined, { id: String(a.id) }));
+  } catch {
+    throw new Error('No se pudo abrir el archivo');
+  }
 }
 
 async function descargar(a: Adjunto): Promise<void> {
@@ -183,10 +185,9 @@ class PeonAsistente extends Componente<PeonAsistenteProps> {
   /** Carga una página del historial del hilo (la más reciente, o la anterior a `antes`), con búsqueda opcional. */
   async #cargar(antes = 0): Promise<void> {
     try {
-      const q = new URLSearchParams({ hilo: this.#hilo.clave, limite: '30' });
-      if (antes) q.set('antes', String(antes));
-      if (this.#busqueda) q.set('q', this.#busqueda);
-      const r = ChatSchema.safeParse(await api<unknown>('GET', `chat?${q}`));
+      const hilo = this.#hilo.clave;
+      const busqueda = this.#busqueda;
+      const r = ChatSchema.safeParse(await llamar((ops) => ops['peon.chat.historial']({ hilo, limite: 30, ...(antes ? { antes } : {}), ...(busqueda ? { q: busqueda } : {}) })));
       if (!r.success) {
         this.#avisar('La conversación no se pudo leer. Vuelve a intentarlo.', 'danger');
         return;
@@ -206,7 +207,7 @@ class PeonAsistente extends Componente<PeonAsistenteProps> {
     const clave = this.#hilo.clave;
     if (this.#cargado === clave) return;
     this.#cargado = clave;
-    void api<unknown>('GET', `chat?hilo=${encodeURIComponent(clave)}&limite=30`).then((d) => {
+    void llamar((ops) => ops['peon.chat.historial']({ hilo: clave, limite: 30 })).then((d) => {
       const r = ChatSchema.safeParse(d);
       if (!r.success) {
         this.#avisar('La conversación no se pudo leer. Vuelve a intentarlo.', 'danger');
@@ -229,7 +230,7 @@ class PeonAsistente extends Componente<PeonAsistenteProps> {
   /** Lista de chats del usuario (hilos por contexto), con buscador; elegir uno lo abre aquí. */
   async #abrirHilos(panel: HTMLElement, q = ''): Promise<void> {
     try {
-      const d = await api<unknown>('GET', `chat/hilos${q ? `?q=${encodeURIComponent(q)}` : ''}`);
+      const d = await llamar((ops) => ops['peon.chat.hilos'](q ? { q } : {}));
       const r = HiloSchema.array().safeParse(d);
       const hilos: Hilo[] = r.success ? r.data : [];
       panel.querySelector('.hilos-lista')?.replaceChildren(...(hilos.length ? hilos.map((h) => html`<button type="button" class="hilo-item" ?data-actual=${h.clave === this.#hilo.clave} onclick=${() => { panel.hidden = true; this.props = { hilo: h.clave, hiloTitulo: h.titulo }; }}><strong>${h.titulo}</strong><small>${h.ultimo ?? ''}</small></button>`) : [html`<p class="nota">Sin chats todavía.</p>`]));
@@ -673,14 +674,14 @@ class PeonAsistente extends Componente<PeonAsistenteProps> {
     const c = this.props.contexto;
     const h = this.#hilo;
     try {
-      const r = EnvioChatSchema.safeParse(await api<unknown>('POST', 'chat', {
+      const r = EnvioChatSchema.safeParse(await llamar((ops) => ops['peon.chat.enviar']({
         hilo: h.clave,
         hiloTitulo: h.titulo,
         texto,
         adjuntos,
         ...(transcripcion ? { transcripcion } : {}),
-        ...(c ? { contexto: c } : {}),
-      }));
+        ...(c ? { contexto: { ...c, id: c.id === null ? null : String(c.id) } } : {}),
+      })));
       if (!r.success) {
         avisar('El mensaje salió, pero la respuesta del asistente no se pudo leer.', 'danger');
         await this.#cargar();
@@ -800,7 +801,7 @@ class PeonAsistente extends Componente<PeonAsistenteProps> {
   async #guardarNoticia(md: string, boton: HTMLElement): Promise<void> {
     boton.setAttribute('disabled', '');
     try {
-      const n = await api<{ id: number }>('POST', 'noticias', { titulo: tituloDe(md) || 'Noticia sin título', cuerpo_md: md, estado: 'borrador' });
+      const n = await llamar((ops) => ops['peon.noticias.crear']({ titulo: tituloDe(md) || 'Noticia sin título', cuerpo_md: md, estado: 'borrador' }));
       avisar('Borrador de noticia creado: revísalo y publícalo', 'success');
       abrirNoticia(n.id);
     } catch (e) {
@@ -814,7 +815,7 @@ class PeonAsistente extends Componente<PeonAsistenteProps> {
   async #aplicar(ctx: ContextoChat, md: string, boton: HTMLElement): Promise<void> {
     boton.setAttribute('disabled', '');
     try {
-      const n = await api<{ cuerpo_md: string }>('GET', `noticias/${ctx.id}`);
+      const n = await llamar((ops) => ops['peon.noticias.ver'](undefined, { id: String(ctx.id) }));
       const frag = (ctx.fragmento ?? '').trim();
       let cuerpo = n.cuerpo_md;
       if (frag && cuerpo.includes(frag)) cuerpo = cuerpo.replace(frag, md.trim());
@@ -824,7 +825,7 @@ class PeonAsistente extends Componente<PeonAsistenteProps> {
         abrirNoticia(Number(ctx.id));
         return;
       }
-      await api('PUT', `noticias/${ctx.id}`, { cuerpo_md: cuerpo });
+      await llamar((ops) => ops['peon.noticias.editar']({ cuerpo_md: cuerpo }, { id: String(ctx.id) }));
       avisar('Noticia actualizada', 'success');
       this.props = { contexto: { ...ctx, fragmento: md.trim().slice(0, 2000) } };
       abrirNoticia(Number(ctx.id));

@@ -13,7 +13,7 @@ import css from 'iswc:css';
 import { Componente, html } from '../../../src/js/base/componente.js';
 import type { VistaProps, NoticiaFila, PersonaFila } from '../../../src/js/consts/schemas.js';
 
-import { api, sesion, usuarioActivo } from '../../../src/js/core/api.js';
+import { llamar, sesion, usuarioActivo } from '../../../src/js/core/api.js';
 import { fecha } from '../../../src/js/core/catalogos.js';
 import { CAMPANA } from '../../../src/js/core/config.js';
 import { tarjetaNoticia } from '../../../src/js/core/noticias.js';
@@ -169,7 +169,7 @@ class PeonInicio extends Componente<VistaProps> {
     const l = this.#noticias;
     if (!l) return;
     try {
-      const filas = await api<NoticiaFila[]>('GET', 'noticias?categoria=noticia&limite=6');
+      const filas = await llamar((ops) => ops['peon.noticias.listar']({ categoria: 'noticia', limite: 6 }), { respaldo: 'noticias.listar:noticia:6' });
       l.replaceChildren(filas.length
         ? html`${filas.map((n) => tarjetaNoticia(n))}`
         : html`<p class="vacio"><iswc-icon icon="mdi:newspaper-variant-outline"></iswc-icon>Muy pronto, las noticias de la campaña.</p>`);
@@ -182,7 +182,7 @@ class PeonInicio extends Componente<VistaProps> {
     const caja = document.createElement('div');
     caja.className = 'resumen';
     caja.append(html`<iswc-empty-state estado="cargando" texto-cargando="Cargando tu resumen…"></iswc-empty-state>`);
-    void api<Resumen>('GET', 'inicio').then((r) => {
+    void llamar((ops) => ops['peon.inicio.ver']()).then((r) => {
       const u = sesion.usuario!;
       caja.replaceChildren(html`
         <p class="saludo">Hola, <strong>${u.nombre.split(' ')[0]}</strong>. Esto es lo que llevas.</p>
@@ -206,7 +206,7 @@ class PeonInicio extends Componente<VistaProps> {
     const caja = document.createElement('div');
     caja.className = 'recientes';
     caja.append(html`<iswc-empty-state estado="cargando"></iswc-empty-state>`);
-    void api<PersonaFila[]>('GET', 'personas?mias=1&limite=20').then((filas) => {
+    void llamar((ops) => ops['peon.personas.listar']({ mias: '1', limite: 20 })).then((filas) => {
       if (!filas.length) {
         caja.replaceChildren(html`<iswc-empty-state icono="mdi:account-plus-outline" titulo="Aún no registras a nadie" texto="Cuando registres personas aparecerán aquí."></iswc-empty-state>`);
         return;

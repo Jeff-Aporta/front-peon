@@ -18,9 +18,12 @@ export interface ConfigCliente {
   onFail?: (fallo: { status: number; mensaje: string }) => void;
   cfg?: Record<string, unknown>;
 }
+export type OpcionesOp = { signal?: AbortSignal; headers?: HeadersInit };
 export interface Cliente {
   readonly name: string;
   readonly controllers: {
+  };
+  readonly ops: {
   };
   readonly token: string | null;
   setToken(token: string | null): void;

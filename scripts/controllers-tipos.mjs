@@ -42,7 +42,7 @@ function declarar(modulos) {
   for (const modulo of modulos) {
     config.imports[`@peon/${modulo}`] = `./src/types/${modulo}.d.ts`;
   }
-  writeFileSync(ruta, `${JSON.stringify(config)}\n`);
+  writeFileSync(ruta, `${JSON.stringify(config, null, 2)}\n`);
 }
 
 const m = await manifiesto();

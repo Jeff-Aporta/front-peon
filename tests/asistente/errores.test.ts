@@ -2,7 +2,7 @@
 /**
  * errores.test.ts — «Reportar un error»: el problema va al plugin `errores` de DER por la API de peon (WHAT).
  *
- *   W-ASSI-12  el reporte sale por `errores/reportar`, con el origen de peon y sin límite por minuto
+ *   W-ASSI-12  el reporte sale por la operación `errores.reportar`, con el origen de peon y sin límite por minuto
  */
 import { definirPruebas } from '@iswc/pruebas';
 
@@ -11,11 +11,11 @@ const leer = (rel: string): Promise<string | null> => Deno.readTextFile(new URL(
 
 export default definirPruebas([
   {
-    nombre: 'errores W-ASSI-12 el reporte va a errores/reportar con el origen de peon',
+    nombre: 'errores W-ASSI-12 el reporte va por la operación errores.reportar con el origen de peon',
     categoria: 'what',
     async correr({ expect }) {
       const fuente = (await leer('src/js/core/errores.ts')) ?? '';
-      expect('el reporte va a la ruta del plugin', fuente.includes("'errores/reportar'"), 'no va a errores/reportar');
+      expect('el reporte va por la operación del API', fuente.includes("'peon.errores.reportar'"), 'no va por la operación errores.reportar');
       expect('el origen es front-peon', fuente.includes("apporigin: 'front-peon'"), 'no dice de dónde viene');
       expect('lleva la ruta y la url', fuente.includes('ruta: location.pathname') && fuente.includes('url: location.href'), 'no lleva dónde pasó');
       expect('manda el contexto del navegador', fuente.includes('agente: navigator.userAgent'), 'no manda el navegador');

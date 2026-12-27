@@ -16,13 +16,12 @@
  *   Token en `localStorage['peon:token']` y cabecera `Authorization: Bearer <token>` en cada llamada.
  *   La app escucha el evento de ventana `peon:sesion` para repintarse cuando cambia la sesión.
  */
-import { UsuarioSchema, ZDefModuloSchema } from '../consts/schemas.js';
-import type { Usuario, DefModulo } from '../consts/schemas.js';
+import { UsuarioSchema } from '../consts/schemas.js';
+import type { Cliente, Usuario } from '../consts/schemas.js';
 import { API_PUBLICA } from "./config.js";
-import { moduloDe, MODULO_APP } from "./controllers.js";
+import { manifiestoDe, moduloDe, MODULO_APP } from "./controllers.js";
 
-import { ZPaseSchema } from './schemas.js';
-import type { ClienteApp } from './schemas.js';
+import type { Ops } from './schemas.js';
 
 const CLAVE_TOKEN = "peon:token";
 
@@ -167,21 +166,13 @@ function publicarBase(): void {
 publicarBase();
 
 async function responde(base: string): Promise<boolean> {
-  const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), LIMITE_PRUEBA_MS);
   try {
-    // OPTIONS: el router de DER lo responde con el preflight de CORS sin ejecutar nada (ni base ni lógica): es la
-    // petición más barata para saber si el servidor está vivo. Cualquier 2xx cuenta.
-    const r = await fetch(`${base}/info`, {
-      method: "OPTIONS",
-      signal: ctl.signal,
-      cache: "no-store",
-    });
-    return r.status >= 200 && r.status < 300;
+    // El manifiesto del API es lo primero que se pide a cualquier servidor (sin sesión y sin lógica): si responde, está
+    // vivo, y queda guardado para el cliente que se arma después.
+    await manifiestoDe(base, AbortSignal.timeout(LIMITE_PRUEBA_MS));
+    return true;
   } catch {
     return false;
-  } finally {
-    clearTimeout(t);
   }
 }
 
@@ -216,6 +207,18 @@ export function elegirServidor(otraVez = false): Promise<string | null> {
     eligiendo = null;
   });
   return eligiendo;
+}
+
+/**
+ * Se queda con una base que ya se sabe en uso (la que publicó la app para la ventana de captura asistida), si responde.
+ * Si no responde, no cambia nada: la elección sigue su camino de siempre.
+ */
+export async function adoptarBase(base: string): Promise<boolean> {
+  const limpia = sinBarra(base);
+  if (!(await responde(limpia))) return false;
+  elegida = limpia;
+  escribirSesion(CLAVE_ELEGIDA, limpia);
+  return true;
 }
 
 /** Base del API en uso (síncrona): la elegida o, mientras no se haya probado, la primera candidata. */
@@ -262,87 +265,39 @@ function avisarSesion(): void {
  * visibles). Lo protegido nunca se guarda.
  */
 const RESPALDO = "peon:respaldo:";
-const esPublica = (metodo: string, ruta: string): boolean =>
-  metodo === "GET" && /^(noticias|info)(\?|\/|$)/.test(ruta) &&
-  !ruta.includes("todas=1");
-
-function guardarRespaldo(ruta: string, datos: unknown): void {
+function guardarRespaldo(clave: string, datos: unknown): void {
   try {
-    localStorage.setItem(RESPALDO + ruta, JSON.stringify(datos));
+    localStorage.setItem(RESPALDO + clave, JSON.stringify(datos));
   } catch { /* lleno o bloqueado: sin respaldo */ }
 }
 
-function leerRespaldo<T>(ruta: string): T | undefined {
-  const t = leer(RESPALDO + ruta);
+function leerRespaldo<T>(clave: string): T | undefined {
+  const t = leer(RESPALDO + clave);
   if (!t) return undefined;
   try {
-    return JSON.parse(t) as T;
+    return JSON.parse(t);
   } catch {
     return undefined;
   }
 }
 
-export async function api<T = unknown>(
-  metodo: string,
-  ruta: string,
-  cuerpo?: unknown,
-): Promise<T> {
-  try {
-    const datos = await apiDirecta<T>(metodo, ruta, cuerpo);
-    if (esPublica(metodo, ruta)) guardarRespaldo(ruta, datos);
-    return datos;
-  } catch (e) {
-    if (e instanceof ErrorApi && e.status === 0 && esPublica(metodo, ruta)) {
-      const copia = leerRespaldo<T>(ruta);
-      if (copia !== undefined) return copia;
-    }
-    throw e;
-  }
-}
+/** Las operaciones tipadas del API (las que publica su manifiesto): lo único con lo que el front le habla. */
+type Llamada<R> = (ops: Ops) => Promise<R>;
 
 /** El cliente del módulo de la app por API (el que sirve el propio API: no hay copia local del cliente de DER). */
-const clientes = new Map<string, ClienteApp>();
+const clientes = new Map<string, Cliente>();
 
 /** El cliente del API indicado, con el token de sesión al día. */
-async function clientePara(base: string): Promise<ClienteApp> {
+async function clientePara(base: string): Promise<Cliente> {
   const ya = clientes.get(base);
   if (ya) {
-    ya.cliente.setToken(sesion.token);
+    ya.setToken(sesion.token);
     return ya;
   }
   const mod = await moduloDe(base, MODULO_APP);
   const cliente = mod.crear({ baseUrl: base, token: sesion.token });
-  const app: ClienteApp = { cliente, def: ZDefModuloSchema.parse(mod.definicion) };
-  clientes.set(base, app);
-  return app;
-}
-
-/** Las llaves de los `{param}` de un camino del módulo, si el camino encaja (o `null` si no). */
-function llavesDe(patron: string, camino: string): Record<string, string> | null {
-  const partes = patron.split("/");
-  const reales = camino.split("/");
-  if (partes.length !== reales.length) return null;
-  const llaves: Record<string, string> = {};
-  for (let i = 0; i < partes.length; i++) {
-    const p = partes[i] ?? "";
-    const r = reales[i] ?? "";
-    if (p.startsWith("{") && p.endsWith("}")) {
-      llaves[p.slice(1, -1)] = decodeURIComponent(r);
-      continue;
-    }
-    if (p !== r) return null;
-  }
-  return llaves;
-}
-
-/** La ruta del módulo que sirve el API para un método y un camino, con las llaves de sus parámetros. */
-function rutaDelModulo(def: DefModulo, metodo: string, camino: string): { clave: string; llaves: Record<string, string> } | null {
-  for (const [clave, ruta] of Object.entries(def.irregularPaths ?? {})) {
-    if (ruta.method !== metodo) continue;
-    const llaves = llavesDe(ruta.path, camino);
-    if (llaves) return { clave, llaves };
-  }
-  return null;
+  clientes.set(base, cliente);
+  return cliente;
 }
 
 /** El estado de un error del cliente de controllers (`null` si no lo tiene: es un fallo de red). */
@@ -354,33 +309,47 @@ function estadoDe(e: unknown): number | null {
   return null;
 }
 
-async function apiDirecta<T>(
-  metodo: string,
-  ruta: string,
-  cuerpo?: unknown,
-): Promise<T> {
-  const [camino, consulta] = ruta.split("?");
-  const caminoRuta = camino ?? ruta;
-  const pedir = async (base: string): Promise<T> => {
-    const { cliente, def } = await clientePara(base);
-    const encontrada = rutaDelModulo(def, metodo, caminoRuta);
-    if (!encontrada) throw new ErrorApi(0, `El API no publica la ruta ${metodo} ${ruta}`);
-    // En un GET, el cuerpo es la consulta (así la manda el cliente de controllers); en el resto, el cuerpo es el dato.
-    const datos = metodo === "GET" ? (consulta ? Object.fromEntries(new URLSearchParams(consulta)) : cuerpo) : cuerpo;
-    return cliente.call<T>(encontrada.clave, datos, encontrada.llaves);
-  };
+/** El error del API con su estado; si la sesión ya no vale (401), la cierra, salvo en el ingreso. */
+function falloDe(e: unknown, cierraSesion: boolean): ErrorApi | null {
+  if (e instanceof ErrorApi) return e;
+  const estado = estadoDe(e);
+  if (estado === null) return null;
+  if (estado === 401 && cierraSesion) cerrarLocal();
+  return new ErrorApi(estado, e instanceof Error ? e.message : String(e));
+}
+
+/** Opciones de una llamada: `respaldo` guarda lo público para verlo sin servidor; `ingreso` no cierra la sesión con un 401. */
+type OpcionesLlamada = { respaldo?: string; ingreso?: boolean };
+
+/**
+ * Llama al API con sus operaciones tipadas: `llamar((ops) => ops["peon.noticias.listar"]({ limite: 6 }))`.
+ *
+ * Elige el servidor, y si se cae por red lo vuelve a elegir y repite una vez (salvo con la API forzada, que manda).
+ * Con `respaldo`, lo público se guarda y, sin servidor, se devuelve la última copia.
+ */
+export async function llamar<R>(f: Llamada<R>, opciones: OpcionesLlamada = {}): Promise<R> {
+  try {
+    const datos = await llamarDirecta(f, opciones.ingreso === true);
+    if (opciones.respaldo) guardarRespaldo(opciones.respaldo, datos);
+    return datos;
+  } catch (e) {
+    if (opciones.respaldo && e instanceof ErrorApi && e.status === 0) {
+      const copia: R | undefined = leerRespaldo(opciones.respaldo);
+      if (copia !== undefined) return copia;
+    }
+    throw e;
+  }
+}
+
+async function llamarDirecta<R>(f: Llamada<R>, ingreso: boolean): Promise<R> {
+  const pedir = async (base: string): Promise<R> => f((await clientePara(base)).ops);
   let base = await elegirServidor();
   if (!base) throw new ErrorApi(0, SIN_SERVIDOR);
   try {
-    const respuesta = await pedir(base);
-    return respuesta;
+    return await pedir(base);
   } catch (e) {
-    if (e instanceof ErrorApi) throw e;
-    const estado = estadoDe(e);
-    if (estado !== null) {
-      if (estado === 401 && ruta !== "sesion") cerrarLocal();
-      throw new ErrorApi(estado, e instanceof Error ? e.message : String(e));
-    }
+    const fallo = falloDe(e, !ingreso);
+    if (fallo) throw fallo;
     // Falló por red: el servidor elegido se cayó. Se vuelve a elegir (local → en línea) y se reintenta una vez.
     // PERO si el que se cayó es la API FORZADA, NO se cambia de servidor: la forzada MANDA (W-GATE-07).
     // (El API de desarrollo no conoce esta sesión: su 401 cerraría la sesión del usuario, y en las
@@ -389,16 +358,9 @@ async function apiDirecta<T>(
     base = await elegirServidor(true);
     if (!base) throw new ErrorApi(0, SIN_SERVIDOR);
     try {
-      const respuesta = await pedir(base);
-      return respuesta;
+      return await pedir(base);
     } catch (e2) {
-      if (e2 instanceof ErrorApi) throw e2;
-      const estado2 = estadoDe(e2);
-      if (estado2 !== null) {
-        if (estado2 === 401 && ruta !== "sesion") cerrarLocal();
-        throw new ErrorApi(estado2, e2 instanceof Error ? e2.message : String(e2));
-      }
-      throw new ErrorApi(0, SIN_SERVIDOR);
+      throw falloDe(e2, !ingreso) ?? new ErrorApi(0, SIN_SERVIDOR);
     }
   }
 }
@@ -421,7 +383,7 @@ function cerrarLocal(): void {
 export async function cargarSesion(): Promise<Usuario | null> {
   if (!sesion.token) return null;
   try {
-    const r = await api<{ usuario: unknown }>("GET", "sesion");
+    const r = await llamar((ops) => ops["peon.sesion.yo"]());
     return fijarUsuario(r.usuario);
   } catch {
     cerrarLocal();
@@ -433,10 +395,7 @@ export async function entrar(
   cedula: string,
   clave: string,
 ): Promise<Usuario | null> {
-  const r = await api<{ token: string; usuario: unknown }>("POST", "sesion", {
-    cedula,
-    clave,
-  });
+  const r = await llamar((ops) => ops["peon.sesion.entrar"]({ cedula, clave }), { ingreso: true });
   sesion.token = r.token;
   escribir(CLAVE_TOKEN, r.token);
   const u = fijarUsuario(r.usuario);
@@ -448,17 +407,14 @@ export async function cambiarClave(
   actual: string,
   nueva: string,
 ): Promise<void> {
-  const r = await api<{ usuario: unknown }>("PUT", "sesion/clave", {
-    actual,
-    nueva,
-  });
+  const r = await llamar((ops) => ops["peon.sesion.cambiarClave"]({ actual, nueva }));
   fijarUsuario(r.usuario);
   avisarSesion();
 }
 
 export async function salir(): Promise<void> {
   try {
-    await api("DELETE", "sesion");
+    await llamar((ops) => ops["peon.sesion.salir"]());
   } catch { /* la sesión local se cierra igual */ }
   cerrarLocal();
 }
@@ -498,16 +454,11 @@ const enganchados = new WeakMap<EventSource, Set<string>>();
  * reintenta).
  */
 export async function pedirPase(base: string): Promise<string | null> {
-  const token = sesion.token;
-  if (!token) return null;
+  if (!sesion.token) return null;
   try {
-    const r = await fetch(`${base}/ws/pase`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!r.ok) return null;
-    const p = ZPaseSchema.safeParse(await r.json());
-    return p.success ? p.data.pase : null;
+    const cliente = await clientePara(base);
+    const r = await cliente.ops["peon.ws.pase"]();
+    return r.pase;
   } catch {
     return null;
   }

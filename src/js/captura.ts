@@ -6,75 +6,20 @@
  * lea y guarda el puesto de la persona que se elija. Script plano (IIFE): `captura.html` es una página suelta que no
  * arranca la app ni entra en su registro de componentes.
  */
-(function () {
-  type Persona = { ref: string; nombres: string; apellidos: string; puesto?: string | null };
-  type Puesto = { nombre: string; direccion?: string | null; municipio?: string | null; departamento?: string | null; mesa?: string | null };
-  type RespuestaTexto = { encontrado?: boolean; aviso?: string; puesto: Puesto; oficial?: { nombre: string } };
+import { adoptarBase, llamar, sesion } from './core/api.js';
+import type { SalidaDe } from './core/schemas.js';
 
-  const token = (): string => localStorage.getItem('peon:token') || '';
+(function () {
+  type RespuestaTexto = SalidaDe<'peon.puesto.texto'>;
+  type Puesto = RespuestaTexto['puesto'];
 
   /**
-   * A qué API se habla. Es la MISMA búsqueda que hace la app (core/api.ts): primero lo que ya está elegido,
-   * después la API local si estamos en localhost y, al final, la relativa (el nginx del VPS). Se prueba cada
-   * una con GET /info y se usa la primera que conteste.
+   * A qué API se habla: la MISMA elección que hace la app (core/api.ts). Lo primero es la API que la app está usando
+   * ahora mismo (la publica en 'peon:api-base'): es la que va a contestar, y la única que se sabe cuando esta ventanita
+   * se abre desde la página oficial. Si no responde, se sigue con la búsqueda de siempre.
    */
-  function candidates(): string[] {
-    const list: string[] = [];
-    // 1. la API que la app está usando ahora mismo (la publica la app en 'peon:api-base'); es la que va a
-    //    contestar, y la única que se sabe cuando esta ventanita se abre desde la página oficial.
-    const inUse = localStorage.getItem('peon:api-base');
-    if (inUse) list.push(inUse.replace(/\/$/, ''));
-    // 2. lo que la persona haya elegido a mano, o lo que quedó elegido en esta pestaña
-    const saved = sessionStorage.getItem('peon:api-elegida') || localStorage.getItem('peon:api');
-    if (saved) list.push(saved.replace(/\/$/, ''));
-    // 3. la API local, si estamos en localhost
-    const host = location.hostname;
-    if (host === 'localhost' || host === '127.0.0.1' || host === '[::1]') {
-      list.push(`http://${host === '[::1]' ? 'localhost' : host}:8098/api`);
-    }
-    // 4. la relativa (el nginx del VPS sirve /peon/ y /peon/api/)
-    list.push('./api');
-    return list.filter((base, i) => base && list.indexOf(base) === i);
-  }
-
-  let apiBase: string | null = null;
-
-  async function chooseBase(): Promise<string | null> {
-    if (apiBase) return apiBase;
-    for (const base of candidates()) {
-      try {
-        const ctl = new AbortController();
-        const timer = setTimeout(() => ctl.abort(), 2500);
-        const r = await fetch(`${base}/info`, { method: 'GET', signal: ctl.signal, cache: 'no-store' });
-        clearTimeout(timer);
-        if (r.ok) {
-          apiBase = base;
-          return base;
-        }
-      } catch {
-        // esta no sirve: se prueba la siguiente
-      }
-    }
-    return null;
-  }
-
-  async function ask<T>(route: string, options?: RequestInit): Promise<T> {
-    const headers: Record<string, string> = { 'content-type': 'application/json' };
-    const t = token();
-    if (t) headers.authorization = `Bearer ${t}`;
-    const base = await chooseBase();
-    if (!base) throw new Error('no se encontró la API');
-    const r = await fetch(`${base}/${route}`, { headers, ...options });
-    const text = await r.text();
-    let data: { error?: string };
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = { error: text };
-    }
-    if (!r.ok) throw new Error((data && data.error) || `Error ${r.status}`);
-    return data as T;
-  }
+  const enUso = localStorage.getItem('peon:api-base');
+  const listo: Promise<boolean> = enUso ? adoptarBase(enUso) : Promise.resolve(false);
 
   const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
   const msg = byId<HTMLDivElement>('msg');
@@ -91,7 +36,8 @@
 
   async function loadPeople(): Promise<void> {
     try {
-      const list = await ask<Persona[]>('personas?limite=200');
+      await listo;
+      const list = await llamar((ops) => ops['peon.personas.listar']({ limite: 200 }));
       select.innerHTML = '';
       if (!list.length) {
         const empty = document.createElement('option');
@@ -114,12 +60,13 @@
 
   async function receive(text: string): Promise<void> {
     try {
-      if (!token()) {
+      if (!sesion.token) {
         notify('No hay sesión abierta en este navegador. Entra en la app (peon en marcha) y vuelve a usar el marcador.', 'mal');
         return;
       }
-      const r = await ask<RespuestaTexto>('puesto/texto', { method: 'POST', body: JSON.stringify({ texto: text }) });
-      if (!r.encontrado) {
+      await listo;
+      const r = await llamar((ops) => ops['peon.puesto.texto']({ texto: text }));
+      if (!r.encontrado || !r.puesto) {
         // La API ya trae el aviso; si no, se pone el de la app. No se repite dos veces.
         notify(r.aviso || 'No se encontró un puesto de votación en ese texto.', 'mal');
         return;
@@ -159,12 +106,12 @@
         puestoManual: {
           nombre: place.nombre,
           direccion: place.direccion || null,
-          municipio: place.municipio || null,
+          ...(place.municipio ? { municipio: place.municipio } : {}),
           departamento: place.departamento || null,
           mesa: place.mesa || null,
         },
       };
-      await ask(`personas/${encodeURIComponent(ref)}/puesto`, { method: 'POST', body: JSON.stringify(body) });
+      await llamar((ops) => ops['peon.personas.guardarPuesto'](body, { ref }));
       notify('Puesto guardado.', 'ok');
       button.textContent = 'Guardado';
     } catch (e) {

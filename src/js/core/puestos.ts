@@ -14,7 +14,7 @@
 import { z } from "../base/zod.js";
 import type { DatosPuesto, PuestoOficial } from './schemas.js';
 
-import { api } from "./api.js";
+import { llamar } from "./api.js";
 import { PuestoCatalogoSchema, PuestoMunicipioSchema } from '../consts/schemas.js';
 import type { PuestoCatalogo, PuestoMunicipio } from '../consts/schemas.js';
 
@@ -53,7 +53,7 @@ function filas<T>(
 
 /** Los municipios del catálogo (con cuántos puestos tiene cada uno). */
 export async function buscarMunicipios(): Promise<PuestoMunicipio[]> {
-  const datos = await api<unknown>("GET", "puestos/municipios");
+  const datos = await llamar((ops) => ops["peon.puestos.municipios"]());
   return filas(datos, PuestoMunicipioSchema);
 }
 
@@ -63,13 +63,13 @@ export async function buscarPuestos(
   municipio = "",
   limite = 20,
 ): Promise<PuestoCatalogo[]> {
-  const params = new URLSearchParams();
   const q = (texto ?? "").trim();
-  if (q) params.set("q", q);
   const m = (municipio ?? "").trim();
-  if (m) params.set("municipio", m);
-  params.set("limite", String(Math.max(1, Math.min(200, limite))));
-  const datos = await api<unknown>("GET", `puestos?${params}`);
+  const datos = await llamar((ops) => ops["peon.puestos.buscar"]({
+    ...(q ? { q } : {}),
+    ...(m ? { municipio: m } : {}),
+    limite: Math.max(1, Math.min(200, limite)),
+  }));
   return filas(datos, PuestoCatalogoSchema);
 }
 

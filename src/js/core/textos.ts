@@ -9,7 +9,7 @@
  * índice editar. Al llegar `cambio` { entidad: 'fragmento', pagina } se recargan y se actualizan EN SU SITIO.
  * Mapa de índices de cada página: api-peon/docs/SKILL-ASISTENTE.md («Textos de la app»).
  */
-import { api } from './api.js';
+import { llamar } from './api.js';
 
 const cache = new Map<string, Map<string, string>>();
 const pendientes = new Map<string, Promise<void>>();
@@ -41,7 +41,7 @@ export function cargarTextos(slug: string, otraVez = false): Promise<void> {
       if (d?.entidad === 'fragmento' && d.pagina && cache.has(d.pagina)) void cargarTextos(d.pagina, true);
     });
   }
-  const p = api<{ fragmentos: { indice: string; contenido: string }[] }>('GET', `paginas/${encodeURIComponent(slug)}`)
+  const p = llamar((ops) => ops['peon.paginas.ver'](undefined, { slug }))
     .then((r) => {
       cache.set(slug, new Map(r.fragmentos.map((f) => [f.indice, f.contenido.trim()])));
       actualizar(slug);

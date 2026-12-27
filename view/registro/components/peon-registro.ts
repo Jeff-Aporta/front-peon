@@ -11,7 +11,7 @@ import { avisar, Componente, html } from "../../../src/js/base/componente.js";
 import { PuestoEncontradoSchema } from '../../../src/js/consts/schemas.js';
 import type { VistaProps, ResultadoPuesto } from '../../../src/js/consts/schemas.js';
 
-import { api } from "../../../src/js/core/api.js";
+import { llamar } from "../../../src/js/core/api.js";
 import { grupoPestanas } from "../../../src/js/core/pestanas.js";
 import { bloquePuestoManual } from "../../../src/js/core/puesto-manual.js";
 import { URL_REGISTRADURIA } from "../../../src/js/core/config.js";
@@ -84,10 +84,10 @@ class PeonRegistro extends Componente<VistaProps> {
     this.#destino = destino;
     destino.replaceChildren(tarjetaPuesto(null, true));
     try {
-      const r = await api<ResultadoPuesto>("POST", "puesto/consulta", {
+      const r = await llamar((ops) => ops["peon.puesto.consultar"]({
         cedula,
         forzar,
-      });
+      }));
       this.#aplica(cedula, destino, r);
     } catch (e) {
       destino.replaceChildren(
@@ -164,12 +164,7 @@ class PeonRegistro extends Componente<VistaProps> {
     }
     boton.setAttribute("loading", "");
     try {
-      const r = await api<
-        {
-          persona: { ref: string; puesto_estado: string };
-          puesto: ResultadoPuesto;
-        }
-      >("POST", "personas", datos);
+      const r = await llamar((ops) => ops["peon.personas.crear"](datos));
       avisar(
         r.persona.puesto_estado === "verificado"
           ? "Persona registrada con su puesto verificado."

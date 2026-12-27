@@ -15,7 +15,7 @@
 import { avisar, html } from '../base/componente.js';
 import type { NoticiaFila } from '../consts/schemas.js';
 import type { DatosPieza, FormatoPieza, Plantilla } from './schemas.js';
-import { api } from './api.js';
+import { llamar } from './api.js';
 import { CAMPANA } from './config.js';
 import { fuenteDe } from './noticias.js';
 import { textoError } from './ui.js';
@@ -200,7 +200,7 @@ export function creadorPiezas(filas: () => NoticiaFila[]): HTMLElement {
     void repintar();
   });
   if (!lista.length) {
-    void api<NoticiaFila[]>('GET', 'noticias?categoria=noticia&limite=30').then((f) => {
+    void llamar((ops) => ops['peon.noticias.listar']({ categoria: 'noticia', limite: 30 })).then((f) => {
       lista = f;
       elegida = f[0] ?? null;
       titular = elegida?.titulo ?? CAMPANA.lema;

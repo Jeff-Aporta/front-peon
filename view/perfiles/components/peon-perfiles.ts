@@ -12,13 +12,19 @@
 import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, avisar, html } from '../../../src/js/base/componente.js';
-import type { VistaProps, PerfilAdmin } from '../../../src/js/consts/schemas.js';
+import type { VistaProps } from '../../../src/js/consts/schemas.js';
+import type { EntradaDe, PerfilAdmin } from '../../../src/js/core/schemas.js';
 
-import { api, puede, sesion } from '../../../src/js/core/api.js';
+import { llamar, puede, sesion } from '../../../src/js/core/api.js';
 import { PERMISOS_TEXTO, ROLES, fecha } from '../../../src/js/core/catalogos.js';
 import { grupoPestanas } from '../../../src/js/core/pestanas.js';
 import { copiar, textoError, valor } from '../../../src/js/core/ui.js';
 import type { Captcha, Creado, Evento, Mensaje } from './schemas.js';
+
+type Rol = PerfilAdmin['rol'];
+
+/** El rol que dice un texto (el valor de un selector), o `null` si no es uno de los cuatro. */
+const rolDe = (texto: string): Rol | null => (texto === 'ADMIN' || texto === 'LIDER' || texto === 'REGISTRADOR' || texto === 'LECTURA' ? texto : null);
 
 const cargando = () => html`<iswc-empty-state estado="cargando"></iswc-empty-state>`;
 const fallo = (e: unknown) => html`<iswc-callout color="danger">${textoError(e)}</iswc-callout>`;
@@ -60,7 +66,7 @@ class PeonPerfiles extends Componente<VistaProps> {
     lista.className = 'tarjetas';
     lista.append(cargando());
     caja.append(html`<p class="nota">Solo puedes encender o apagar permisos que tú tienes. Los cambios se guardan al instante.</p>`, lista);
-    const cargar = () => void api<PerfilAdmin[]>('GET', 'perfiles').then((ps) => {
+    const cargar = () => void llamar((ops) => ops['peon.perfiles.listar']()).then((ps) => {
       const lideres = ps.filter((p) => p.rol === 'LIDER' || p.rol === 'ADMIN');
       lista.replaceChildren(...ps.map((p) => this.#tarjetaPerfil(p, lideres, cargar)));
     }).catch((e) => lista.replaceChildren(fallo(e)));
@@ -72,9 +78,15 @@ class PeonPerfiles extends Componente<VistaProps> {
   #tarjetaPerfil(p: PerfilAdmin, lideres: PerfilAdmin[], recargar: () => void): Node {
     const yo = p.cedula === sesion.usuario?.cedula;
     const puedeEditar = !yo && (p.rol !== 'ADMIN' ? puede('editar_admins') || puede('crear_perfiles') : puede('editar_admins'));
-    const cambiar = async (cambio: Record<string, unknown>) => {
+    const cambiarRol = (texto: string) => {
+      const rol = rolDe(texto);
+      if (rol) void cambiar({ rol });
+    };
+    const cambiar = async (cambio: EntradaDe<'peon.perfiles.editar'>) => {
+      const cedula = p.cedula;
+      if (!cedula) return;
       try {
-        await api('PUT', `perfiles/${p.cedula}`, cambio);
+        await llamar((ops) => ops['peon.perfiles.editar'](cambio, { cedula }));
         avisar('Perfil actualizado.', 'success');
       } catch (e) {
         avisar(textoError(e), 'danger');
@@ -82,8 +94,10 @@ class PeonPerfiles extends Componente<VistaProps> {
       recargar();
     };
     const reenviar = async () => {
+      const cedula = p.cedula;
+      if (!cedula) return;
       try {
-        const r = await api<{ mensaje: string; whatsappUrl: string }>('POST', 'mensajes/credencial', { cedula: p.cedula });
+        const r = await llamar((ops) => ops['peon.mensajes.credencial']({ cedula }));
         const ok = await copiar(r.mensaje);
         avisar(ok ? 'Mensaje copiado. Ábrelo en WhatsApp para enviarlo.' : 'Mensaje listo.', 'success');
         window.open(r.whatsappUrl, '_blank', 'noopener');
@@ -101,7 +115,7 @@ class PeonPerfiles extends Componente<VistaProps> {
           </span>
         </header>
         <div class="controles">
-          <iswc-select label="Rol" full-width value=${p.rol} ?disabled=${!puedeEditar} oniswc-change=${(e: Event) => void cambiar({ rol: (e.currentTarget as HTMLElement & { value: string }).value })}>
+          <iswc-select label="Rol" full-width value=${p.rol} ?disabled=${!puedeEditar} oniswc-change=${(e: Event) => void cambiarRol((e.currentTarget as HTMLElement & { value: string }).value)}>
             ${Object.entries(ROLES).map(([k, v]) => html`<iswc-option value=${k} ?disabled=${k === 'ADMIN' && !puede('agregar_admins') && p.rol !== 'ADMIN'}>${v}</iswc-option>`)}
           </iswc-select>
           <iswc-select label="Escuadra (líder)" full-width value=${p.lider ?? ''} placeholder="Sin líder" clearable ?disabled=${!puedeEditar} oniswc-change=${(e: Event) => void cambiar({ lider: (e.currentTarget as HTMLElement & { value: string }).value || null })}>
@@ -111,7 +125,7 @@ class PeonPerfiles extends Componente<VistaProps> {
         </div>
         ${p.rol === 'ADMIN'
           ? html`<div class="permisos">${Object.entries(PERMISOS_TEXTO).map(([k, texto]) => html`
-              <iswc-switch size="small" ?checked=${p.permisos[k] === true} ?disabled=${!puedeEditar || !puede(k)} title=${puede(k) ? '' : 'No tienes este permiso: no puedes darlo ni quitarlo'} oniswc-change=${(e: Event) => void cambiar({ permisos: { [k]: (e.currentTarget as HTMLElement & { checked: boolean }).checked } })}>${texto}</iswc-switch>`)}</div>`
+              <iswc-switch size="small" ?checked=${Object.entries(p.permisos).some(([c, v]) => c === k && v === true)} ?disabled=${!puedeEditar || !puede(k)} title=${puede(k) ? '' : 'No tienes este permiso: no puedes darlo ni quitarlo'} oniswc-change=${(e: Event) => void cambiar({ permisos: { [k]: (e.currentTarget as HTMLElement & { checked: boolean }).checked } })}>${texto}</iswc-switch>`)}</div>`
           : html`<p class="nota">Usuario común: registra, lista y ve lo suyo según su rol.${p.permisos.ver_miembros ? ' Ve Miembros.' : ''}</p>`}
         ${p.mensajeDisponible ? html`<iswc-button size="small" variant="outlined" onclick=${() => void reenviar()}><iswc-icon slot="start" icon="mdi:whatsapp"></iswc-icon>Reenviar credencial</iswc-button>` : null}
       </article>`;
@@ -126,10 +140,11 @@ class PeonPerfiles extends Componente<VistaProps> {
     const resultado = document.createElement('div');
     const roles = this.#rolesPermitidos();
     const enviar = async (boton: HTMLElement) => {
-      const datos = { cedula: valor(caja, 'cedula').replace(/\D/g, ''), nombre: valor(caja, 'nombre'), whatsapp: valor(caja, 'whatsapp').replace(/[^\d+]/g, ''), rol: valor(caja, 'rol') || 'REGISTRADOR' };
+      const rol = rolDe(valor(caja, 'rol')) ?? 'REGISTRADOR';
+      const datos = { cedula: valor(caja, 'cedula').replace(/\D/g, ''), nombre: valor(caja, 'nombre'), whatsapp: valor(caja, 'whatsapp').replace(/[^\d+]/g, ''), rol };
       boton.setAttribute('loading', '');
       try {
-        const r = await api<Creado>('POST', 'perfiles', datos);
+        const r = await llamar((ops) => ops['peon.perfiles.crear'](datos));
         resultado.replaceChildren(this.#credencial(r));
         for (const c of caja.querySelectorAll<HTMLElement & { value: string }>('[data-campo]')) if (c.dataset.campo !== 'rol') c.value = '';
       } catch (e) {
@@ -172,10 +187,10 @@ class PeonPerfiles extends Componente<VistaProps> {
     const caja = document.createElement('div');
     caja.className = 'caja';
     caja.append(cargando());
-    const cargar = () => void api<Mensaje[]>('GET', 'mensajes').then((ms) => {
+    const cargar = () => void llamar((ops) => ops['peon.mensajes.listar']()).then((ms) => {
       caja.replaceChildren(ms.length
         ? html`<ul class="lista">${ms.map((m) => html`<li class="fila estatica"><span class="quien"><strong>Credencial · …${m.destino.slice(-4)}</strong><small>${m.whatsapp} · ${fecha(m.creado)}${m.enviado ? ` · enviado ${fecha(m.enviado)}` : ''}</small></span>
-            ${m.estado === 'enviado' ? html`<iswc-tag color="success" pill>enviado</iswc-tag>` : html`<iswc-button size="small" variant="outlined" onclick=${async () => { await api('PUT', `mensajes/${m.id}`).catch((e) => avisar(textoError(e), 'danger')); cargar(); }}>Marcar enviado</iswc-button>`}</li>`)}</ul>`
+            ${m.estado === 'enviado' ? html`<iswc-tag color="success" pill>enviado</iswc-tag>` : html`<iswc-button size="small" variant="outlined" onclick=${async () => { await llamar((ops) => ops['peon.mensajes.marcarEnviado'](undefined, { id: String(m.id) })).catch((e) => avisar(textoError(e), 'danger')); cargar(); }}>Marcar enviado</iswc-button>`}</li>`)}</ul>`
         : html`<iswc-empty-state icono="mdi:whatsapp" titulo="Sin mensajes"></iswc-empty-state>`);
     }).catch((e) => caja.replaceChildren(fallo(e)));
     this.#recargas.add(cargar);
@@ -189,14 +204,14 @@ class PeonPerfiles extends Componente<VistaProps> {
     const caja = document.createElement('div');
     caja.className = 'caja';
     caja.append(cargando());
-    const cargar = () => void api<Captcha[]>('GET', 'captchas').then((cs) => {
+    const cargar = () => void llamar((ops) => ops['peon.captchas.listar']()).then((cs) => {
       caja.replaceChildren(html`<p class="nota">Cuando la fuente oficial pide verificación, aparece aquí. Escribe lo que muestra la imagen: el servidor reanuda la consulta solo.</p>`,
         cs.length
           ? html`<div class="tarjetas">${cs.map((c) => {
               const responder = async (boton: HTMLElement, campo: HTMLElement & { value?: string }) => {
                 boton.setAttribute('loading', '');
                 try {
-                  const r = await api<{ estado: string }>('POST', `captchas/${c.id}`, { respuesta: String(campo.value ?? '') });
+                  const r = await llamar((ops) => ops['peon.captchas.resolver']({ respuesta: String(campo.value ?? '') }, { id: c.id }));
                   avisar(r.estado === 'verificado' ? 'Listo: puesto verificado.' : 'La fuente no aceptó la respuesta; quedó pendiente.', r.estado === 'verificado' ? 'success' : 'warning');
                 } catch (e) {
                   avisar(textoError(e), 'danger');
@@ -234,7 +249,7 @@ class PeonPerfiles extends Componente<VistaProps> {
       { field: 'ip', headerName: 'Desde', width: 140 },
     ];
     caja.append(grid);
-    const cargar = () => void api<Evento[]>('GET', 'bitacora?limite=500').then((ev) => {
+    const cargar = () => void llamar((ops) => ops['peon.bitacora.listar']({ limite: 500 })).then((ev) => {
       grid.rows = ev.map((e) => ({ id: e.id, fecha: fecha(e.creado), actor: e.actorNombre, texto: e.texto, objeto: e.objeto ?? '', ip: e.ip ?? '' }));
     }).catch((e) => caja.replaceChildren(fallo(e)));
     this.#recargas.add(cargar);

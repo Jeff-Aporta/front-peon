@@ -16,7 +16,7 @@ import css from 'iswc:css';
 import { Componente, avisar, html } from '../../../src/js/base/componente.js';
 import type { VistaProps, NoticiaFila } from '../../../src/js/consts/schemas.js';
 
-import { api, puede, sesion } from '../../../src/js/core/api.js';
+import { llamar, puede, sesion } from '../../../src/js/core/api.js';
 
 import { CAMPANA } from '../../../src/js/core/config.js';
 import { portadaNoticias } from '../../../src/js/core/noticias.js';
@@ -56,7 +56,9 @@ class PeonNoticias extends Componente<VistaProps> {
     const l = this.#lista;
     if (!l) return;
     try {
-      const filas = await api<NoticiaFila[]>('GET', `noticias?categoria=noticia${puede('publicar_noticias') ? '&todas=1' : ''}`);
+      const todas = puede('publicar_noticias');
+      const uno = '1';
+      const filas = await llamar((ops) => ops['peon.noticias.listar']({ categoria: 'noticia', ...(todas ? { todas: uno } : {}) }), todas ? {} : { respaldo: 'noticias.listar:noticia' });
       this.#filas = filas;
       l.replaceChildren(filas.length
         ? portadaNoticias(filas)

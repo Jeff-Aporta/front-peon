@@ -8,7 +8,7 @@ import { define } from '@jeff-aporta/iswc-base/core/iswc-element.min.mjs';
 import css from 'iswc:css';
 import { Componente, avisar, html } from '../../../src/js/base/componente.js';
 import type { VistaProps } from '../../../src/js/consts/schemas.js';
-import { api, escuchar } from '../../../src/js/core/api.js';
+import { escuchar, llamar } from '../../../src/js/core/api.js';
 import { ROLES, fecha } from '../../../src/js/core/catalogos.js';
 import { grupoPestanas } from '../../../src/js/core/pestanas.js';
 import { abrirFicha, estadoPuesto, textoError } from '../../../src/js/core/ui.js';
@@ -48,7 +48,7 @@ class PeonPanelLider extends Componente<VistaProps> {
 
   async #cargar(): Promise<void> {
     try {
-      this.#datos = await api<Equipo>('GET', 'equipo');
+      this.#datos = await llamar((ops) => ops['peon.equipo.ver']());
     } catch (e) {
       avisar(textoError(e), 'danger');
     }

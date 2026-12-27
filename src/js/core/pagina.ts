@@ -6,7 +6,7 @@
  * se los manda como «elementos visibles» y así el asistente sabe exactamente qué fragmento editar.
  * Se repinta solo cuando llega `cambio` { entidad: "fragmento", pagina } (lo emite la API al editar).
  */
-import { api } from './api.js';
+import { llamar } from './api.js';
 import type { Fragmento } from './schemas.js';
 
 import { pintarMd } from './md.js';
@@ -18,7 +18,7 @@ export function paginaEditable(slug: string): HTMLElement {
   caja.dataset.pagina = slug;
   const pintar = async () => {
     try {
-      const r = await api<{ fragmentos: Fragmento[] }>('GET', `paginas/${encodeURIComponent(slug)}`);
+      const r = await llamar((ops) => ops['peon.paginas.ver'](undefined, { slug }));
       caja.replaceChildren(...r.fragmentos.map((f) => {
         const b = document.createElement('div');
         b.className = 'fragmento';
