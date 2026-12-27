@@ -7,20 +7,22 @@
  */
 import { join } from 'node:path';
 import { stop } from 'esbuild';
-import { construirApp, vigilarApp } from 'https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@937a06bf5914f752e29fdc7b26cc9ebb7dabf0c7/dist/cdn/build/construir-app.ts';
+import { construirApp, vigilarApp } from 'https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@05eda8e3f00f94c94798c449da2f6b82c59a2c6b/dist/cdn/build/construir-app.ts';
 import { KIT_TAGS, mapaRutas, PREFIJO, SHELL_CRITICO, tagsArranque } from '../js/kit-tags.ts';
 import type { GrafoKit } from './schemas.ts';
 import { GrafoKitSchema, IndiceGrafoSchema } from './schemas.ts';
 
 const fuente = (rel: string) => (rel.startsWith('js/') ? `src/${rel}` : rel).replace(/\.js$/, '.ts');
 const raiz = join(import.meta.dirname!, '..', '..');
+// El módulo que cada página carga al arrancar; con `app`, `boot.js` lo precarga con todo su cierre.
+const MODULO_ARRANQUE = 'src/js/arranque.ts';
 
 /**
  * El grafo de módulos del kit al PIN (`dist/cdn/deps.json` del kit: un índice de categorías y `deps/<cat>.json` por
  * categoría). Se baja del CDN del pin (el repo NO vendoriza nada: `AGENTS.md`) y se une igual que hace el kit
  * (`unirDeps`): `tags` (tag → cierre), `core` (módulos del core) y `v` (versiones).
  */
-const cdnKit = 'https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@937a06bf5914f752e29fdc7b26cc9ebb7dabf0c7/dist/cdn/';
+const cdnKit = 'https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@05eda8e3f00f94c94798c449da2f6b82c59a2c6b/dist/cdn/';
 
 const bajarJson = async (rel: string): Promise<unknown> => {
   const r = await fetch(`${cdnKit}${rel}`, { signal: AbortSignal.timeout(30_000) });
@@ -55,11 +57,11 @@ const delPin = (tags: readonly string[]): string[] => (publicados.size === 0 ? [
 const opts = {
   raiz,
   prefijo: PREFIJO,
-  planos: ['src/js/boot.ts'],
+  planos: ['src/js/boot.ts', 'src/js/captura.ts', 'src/js/marcador.ts'],
   tags: Object.fromEntries(Object.entries(mapaRutas()).map(([t, r]) => [t, fuente(r)])),
   depsKit: join('.tmp', 'kit-deps.json'),
   html: [
-    { archivo: 'index.html', kit: delPin(SHELL_CRITICO), app: tagsArranque() },
+    { archivo: 'index.html', kit: delPin(SHELL_CRITICO), app: [...tagsArranque(), MODULO_ARRANQUE] },
     { archivo: 'view/demo/index.html', kit: delPin(KIT_TAGS), app: ['view/demo/components/peon-galeria.ts'] },
   ],
 };

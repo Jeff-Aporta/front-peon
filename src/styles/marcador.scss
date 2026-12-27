@@ -1,0 +1,61 @@
+/* marcador.scss — `src/assets/marcador.html`, la página del marcador (bookmarklet). Página suelta: lleva su hoja y no la de la app. */
+body {
+  margin: 0;
+  padding: 1.2rem;
+  font-family: system-ui, sans-serif;
+  background: #faf9f7;
+  color: #1b1b1b;
+}
+
+main {
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+h1 {
+  font-size: 1.35rem;
+  margin: 0 0 0.3rem;
+  color: #5b1fa6;
+}
+
+ol {
+  padding-left: 1.1rem;
+}
+
+li {
+  margin: 0.5rem 0;
+}
+
+.cod {
+  display: block;
+  width: 100%;
+  font-family: ui-monospace, monospace;
+  font-size: 0.78rem;
+  padding: 0.6rem;
+  border: 1px solid #d8d2e6;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.nota {
+  font-size: 0.85rem;
+  color: #555;
+  background: #fff;
+  border-left: 3px solid #5b1fa6;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.3rem;
+}
+
+button {
+  font: inherit;
+  padding: 0.55rem 1rem;
+  border-radius: 0.5rem;
+  border: 0;
+  background: #5b1fa6;
+  color: #fff;
+  cursor: pointer;
+}
+
+a {
+  color: #5b1fa6;
+}
