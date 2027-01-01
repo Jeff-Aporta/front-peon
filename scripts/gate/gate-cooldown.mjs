@@ -12,8 +12,10 @@
 //     dejaria un artefacto viejo, que es justo lo que se copia al entregable.
 //
 // La huella vigente de cada paso verde vive en `.tmp/gate-huellas.json`; el
-// tiempo, en el JSON comun del cooldown (`TEST_COOLDOWN_DB`). `TEST_COOLDOWN=0`
-// o `--sin-cooldown` corren todo (solo diagnostico; el sync no los usa).
+// tiempo, en el JSON comun del cooldown (`TEST_COOLDOWN_DB`). REGLA DURA: el
+// cooldown no se salta jamas: la puerta `cooldown-puerta.mjs` (importada la
+// primera) rechaza cualquier intento de apagarlo, con mensaje y salida 2.
+import "./cooldown-puerta.mjs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";

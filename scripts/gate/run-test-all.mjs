@@ -10,7 +10,9 @@
 //   5. test:e2e    - tests/e2e en navegador (Stagehand); cooldown por prueba.
 //
 // Por defecto corre TODO y sale con el peor exit (todos los rojos de una vez); `--halt` corta en el
-// primer rojo. `TEST_COOLDOWN=0` o `--sin-cooldown` corren todo (diagnostico; el sync nunca los usa).
+// primer rojo. REGLA DURA: el cooldown no se salta jamas: la puerta `cooldown-puerta.mjs` (importada
+// la primera) rechaza el atajo, con mensaje claro y codigo de salida 2.
+import "./cooldown-puerta.mjs";
 import process from 'node:process';
 import { crearGate } from './gate-cooldown.mjs';
 

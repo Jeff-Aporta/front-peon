@@ -7,7 +7,11 @@
  *   E2E_HEADLESS=false   navegador visible
  *   PEON_API_DIR=<dir>   levanta la API REAL de esa carpeta (datos temporales) y la exporta como `API_BASE`
  * Sin archivos e2e todavía: verde con total 0 (la app recién creada no trae pruebas).
+ *
+ * REGLA DURA: el cooldown no se salta jamás: la puerta `cooldown-puerta.mjs` (importada la primera)
+ * rechaza el atajo, con mensaje claro y código de salida 2.
  */
+import '../cooldown-puerta.mjs';
 import { join } from 'node:path';
 import { archivosDePrueba, codigoSalida, correrPruebas, opcionesDeArgv, resumirReporte } from '@iswc/pruebas';
 import { asegurarServidor } from './servidor.ts';
@@ -28,7 +32,7 @@ const servidor = await asegurarServidor(raiz);
 Deno.env.set('E2E_BASE_URL', servidor.base);
 let codigo = 1;
 try {
-  const reporte = await correrPruebas({ archivos, raiz, aislar: { comando: [Deno.execPath(), 'run', '-A', '--no-check', '--config', join(raiz, 'deno.json')] }, ...opcionesDeArgv() });
+  const reporte = await correrPruebas({ archivos, raiz, aislar: { comando: [Deno.execPath(), 'run', '-A', '--no-check', '--config', join(raiz, 'deno.json')] }, ...opcionesDeArgv(), sinCooldown: false });
   console.log(resumirReporte(reporte));
   codigo = codigoSalida(reporte);
 } finally {
